@@ -95,24 +95,26 @@ const PersonRow: React.FC<PersonRowProps> = ({
         >
           {person.lastName}
         </span>
-        <span
-          style={
-            isPrimary
-              ? { fontSize: `${primaryFirstPx}px` }
-              : isSite
-              ? { fontSize: `${Math.max(5.5, siteFontSize - 0.5)}px`, lineHeight: 1.18 }
-              : undefined
-          }
-          className={`leading-tight ${
-            isPrimary
-              ? 'font-semibold text-slate-900'
-              : isNearby
-              ? 'font-medium text-slate-700 text-[10.5px]'
-              : 'font-normal text-slate-600 shrink-0'
-          }`}
-        >
-          {person.firstName}
-        </span>
+        {person.firstName.trim() && (
+          <span
+            style={
+              isPrimary
+                ? { fontSize: `${primaryFirstPx}px` }
+                : isSite
+                ? { fontSize: `${Math.max(5.5, siteFontSize - 0.5)}px`, lineHeight: 1.18 }
+                : undefined
+            }
+            className={`leading-tight ${
+              isPrimary
+                ? 'font-semibold text-slate-900'
+                : isNearby
+                ? 'font-medium text-slate-700 text-[10.5px]'
+                : 'font-normal text-slate-600 shrink-0'
+            }`}
+          >
+            {person.firstName}
+          </span>
+        )}
         {zoneLabel && (
           <span
             style={

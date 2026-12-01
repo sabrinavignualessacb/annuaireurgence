@@ -202,9 +202,11 @@ export const EpiSiteModal: React.FC<EpiSiteModalProps> = ({
                           <span className="font-display font-bold text-sm uppercase">
                             {person.lastName}
                           </span>
-                          <span className="text-sm font-medium text-slate-800">
-                            {person.firstName}
-                          </span>
+                          {person.firstName.trim() && (
+                            <span className="text-sm font-medium text-slate-800">
+                              {person.firstName}
+                            </span>
+                          )}
                           {!isEligible && (
                             <span className="text-[10px] font-semibold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">
                               Inactif / Expiré

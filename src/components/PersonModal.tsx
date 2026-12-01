@@ -117,7 +117,8 @@ export const PersonModal: React.FC<PersonModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanLast = lastName.trim().toUpperCase();
-    const cleanFirst = firstName.trim();
+    const trimmedFirst = firstName.trim();
+    const cleanFirst = trimmedFirst || (firstName.length > 0 ? ' ' : '');
     const cleanNum = normalizeInternalNumber(internalNumber);
 
     if (!cleanLast) {
@@ -125,7 +126,7 @@ export const PersonModal: React.FC<PersonModalProps> = ({
       return;
     }
     if (!cleanFirst) {
-      setErrorMsg('Le prénom est obligatoire.');
+      setErrorMsg('Le prénom est obligatoire (un espace est autorisé).');
       return;
     }
     if (!isValidInternalNumber(cleanNum)) {

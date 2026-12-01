@@ -80,7 +80,7 @@ export function validateAndParseJsonImport(rawText: string): AppData {
     .map((p) => ({
       id: String(p.id || `p-${crypto.randomUUID()}`),
       lastName: p.lastName.trim().toUpperCase(),
-      firstName: p.firstName.trim(),
+      firstName: p.firstName.trim() || (p.firstName.length > 0 ? ' ' : '—'),
       internalNumber: normalizeInternalNumber(String(p.internalNumber || '0000')),
       roles: Array.isArray(p.roles)
         ? p.roles.filter((r): r is EmergencyRole =>

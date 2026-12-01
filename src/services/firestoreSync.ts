@@ -156,9 +156,17 @@ function buildPersonPayload(
     ? person.trainingExpiryDate
     : '';
 
+  const rawFirstName = String(person.firstName ?? '');
+  const trimmedFirstName = rawFirstName.trim();
+  const safeFirstName = trimmedFirstName
+    ? trimmedFirstName.slice(0, 80)
+    : rawFirstName.length > 0
+    ? ' '
+    : '—';
+
   const base = {
     lastName: (person.lastName || 'INCONNU').trim().toUpperCase().slice(0, 80),
-    firstName: (person.firstName || '—').trim().slice(0, 80),
+    firstName: safeFirstName,
     internalNumber: validNum,
     roles: rolesToSave,
     primaryZoneId: (String(person.primaryZoneId || '').trim() || 'zone-default').slice(0, 128),
