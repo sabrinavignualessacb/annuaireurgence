@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ImagePlus, PhoneCall, Plus } from 'lucide-react';
 import { CONFIDENTIALITY_NOTICE, Person, PosterSettings, Zone } from '../types';
-import { getNearbyDisplayZoneName, PosterColumnsData } from '../utils/posterLogic';
+import { PosterColumnsData } from '../utils/posterLogic';
 import {
   EpiPictogram,
   EvacuationPictogram,
@@ -394,7 +394,6 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                         <PersonRow
                           key={p.id}
                           person={p}
-                          zoneLabel={getNearbyDisplayZoneName(p, activeZone, zonesById)}
                           accentColor="green"
                           tier="nearby"
                         />
@@ -512,7 +511,6 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                       <PersonRow
                         key={p.id}
                         person={p}
-                        zoneLabel={getNearbyDisplayZoneName(p, activeZone, zonesById)}
                         accentColor="red"
                         tier="nearby"
                       />
