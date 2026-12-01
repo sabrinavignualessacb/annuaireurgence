@@ -303,7 +303,7 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
         {/* COLONNE GAUCHE : S.S.T (encadré vert) */}
         <section className="border-[2.5px] border-[#008749] rounded-md flex flex-col min-h-0 bg-white overflow-hidden">
           {/* En-tête SST — hauteur fixe h-[78px] alignée avec EPI et Évacuation */}
-          <div className="h-[78px] bg-[#ECFDF3] border-b-2 border-[#008749] px-3 flex items-center gap-2.5 shrink-0">
+          <div className="h-[78px] bg-white border-b-2 border-[#008749] px-3 flex items-center gap-2.5 shrink-0">
             <SstPictogram
               sizePx={pictogramSizePx}
               customLogoUrl={settings.sstLogoDataUrl}
@@ -443,7 +443,7 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
         {/* COLONNE CENTRALE : ÉQUIPIERS DE PREMIÈRE INTERVENTION (encadré rouge) */}
         <section className="border-[2.5px] border-[#D91E18] rounded-md flex flex-col min-h-0 bg-white overflow-hidden">
           {/* En-tête EPI — hauteur fixe h-[78px] alignée avec SST et Évacuation */}
-          <div className="h-[78px] bg-[#FEF2F2] border-b-2 border-[#D91E18] px-3 flex items-center gap-2.5 shrink-0">
+          <div className="h-[78px] bg-white border-b-2 border-[#D91E18] px-3 flex items-center gap-2.5 shrink-0">
             <EpiPictogram
               sizePx={pictogramSizePx}
               customLogoUrl={settings.epiLogoDataUrl}
@@ -577,7 +577,7 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
         {/* COLONNE DROITE : ÉVACUATION SECOURS (encadré vert, Serre-file Orange / Guide Jaune) */}
         <section className="border-[2.5px] border-[#008749] rounded-md flex flex-col min-h-0 bg-white overflow-hidden">
           {/* En-tête Évacuation — hauteur fixe h-[78px] alignée avec SST et EPI */}
-          <div className="h-[78px] bg-[#ECFDF3] border-b-2 border-[#008749] px-3 flex items-center gap-2.5 shrink-0">
+          <div className="h-[78px] bg-white border-b-2 border-[#008749] px-3 flex items-center gap-2.5 shrink-0">
             <EvacuationPictogram
               sizePx={pictogramSizePx}
               customLogoUrl={settings.evacuationLogoDataUrl}
