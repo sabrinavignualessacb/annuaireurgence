@@ -164,7 +164,6 @@ const EmptySectionNotice: React.FC<{ label?: string }> = ({
 export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
   activeZone,
   columns,
-  zonesById,
   settings,
   onRequestLogoUpload,
   onManageEpiSite,
@@ -425,7 +424,6 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                         <PersonRow
                           key={p.id}
                           person={p}
-                          zoneLabel={zonesById.get(p.primaryZoneId)?.name}
                           accentColor="green"
                           tier="site"
                           siteFontSize={siteDensity.fontSize}
