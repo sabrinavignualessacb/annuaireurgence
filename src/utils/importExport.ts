@@ -67,6 +67,13 @@ export function validateAndParseJsonImport(rawText: string): AppData {
       nearbyZoneIds: Array.isArray(z.nearbyZoneIds) ? z.nearbyZoneIds.map(String) : [],
       epiSitePersonIds: Array.isArray(z.epiSitePersonIds) ? z.epiSitePersonIds.map(String) : [],
       ...(typeof z.sstAllInZone === 'boolean' ? { sstAllInZone: z.sstAllInZone } : {}),
+      ...(Array.isArray(z.postingLocations)
+        ? {
+            postingLocations: z.postingLocations
+              .map((loc) => String(loc).trim())
+              .filter((loc) => loc.length > 0),
+          }
+        : {}),
     }));
 
   if (zonesRaw.length === 0) {

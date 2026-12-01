@@ -45,6 +45,12 @@ service cloud.firestore {
         && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 128));
     }
 
+    function isValidPostingLocations(listVal) {
+      return listVal is list
+        && listVal.size() <= 50
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() >= 1 && listVal[0].size() <= 120));
+    }
+
     // Contrôle relationnel sur le site parent (pour get/create/update/delete uniquement, jamais dans list)
     function siteDoc(siteId) {
       return get(/databases/$(database)/documents/sites/$(siteId)).data;
@@ -204,6 +210,7 @@ service cloud.firestore {
           'nearbyZoneIds',
           'epiSitePersonIds',
           'sstAllInZone',
+          'postingLocations',
           'ownerUid',
           'sharedUids',
           'teamShared',
@@ -214,6 +221,7 @@ service cloud.firestore {
         && isValidZoneIdList(data.nearbyZoneIds)
         && (!('epiSitePersonIds' in data) || isValidZoneIdList(data.epiSitePersonIds))
         && (!('sstAllInZone' in data) || data.sstAllInZone is bool)
+        && (!('postingLocations' in data) || isValidPostingLocations(data.postingLocations))
         && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
         && isValidSharedUids(data.sharedUids)
         && (!('teamShared' in data) || data.teamShared is bool)
@@ -379,7 +387,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (
-            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nearbyZoneIds', 'epiSitePersonIds', 'sstAllInZone', 'updatedAt'])
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nearbyZoneIds', 'epiSitePersonIds', 'sstAllInZone', 'postingLocations', 'updatedAt'])
             || ((siteDoc(siteId).ownerUid == request.auth.uid || isBootstrappedAdmin())
                 && incoming().diff(existing()).affectedKeys().hasOnly(['sharedUids', 'teamShared', 'updatedAt']))
           );

@@ -6,6 +6,7 @@ export interface Zone {
   nearbyZoneIds: string[];
   epiSitePersonIds?: string[]; // E.P.I choisis pour le bloc SITE de cette zone
   sstAllInZone?: boolean; // Afficher tous les SST du site directement dans la zone (sans Proche ni Site)
+  postingLocations?: string[]; // Endroits physiques où le plan de cette zone est affiché (non imprimé)
 }
 
 export interface Person {

@@ -149,6 +149,10 @@
           "type": "boolean",
           "description": "Affiche tous les S.S.T actifs du site directement dans le bloc principal de cette zone et masque les blocs Proche de la zone et Site."
         },
+        "postingLocations": {
+          "type": "array",
+          "description": "Liste des emplacements physiques où le plan de cette zone est affiché (non imprimée)."
+        },
         "ownerUid": {
           "type": "string",
           "minLength": 1,

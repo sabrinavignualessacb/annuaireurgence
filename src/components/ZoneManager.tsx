@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Check, Flame, MapPin, Pencil, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Check, Flame, MapPin, Pencil, Plus, Printer, ShieldCheck, Trash2, X } from 'lucide-react';
 import { Person, Zone } from '../types';
 import { isNearbyToActiveZone, personCoversZone } from '../utils/posterLogic';
 import { isPersonEligibleForPoster } from '../utils/validation';
@@ -17,6 +17,8 @@ interface ZoneManagerProps {
   onToggleEpiSitePerson: (zoneId: string, personId: string) => void;
   onClearZoneEpiSite: (zoneId: string) => void;
   onToggleSstAllInZone: (zoneId: string) => void;
+  onAddPostingLocation: (zoneId: string, location: string) => void;
+  onRemovePostingLocation: (zoneId: string, index: number) => void;
 }
 
 export const ZoneManager: React.FC<ZoneManagerProps> = ({
@@ -32,8 +34,11 @@ export const ZoneManager: React.FC<ZoneManagerProps> = ({
   onToggleEpiSitePerson,
   onClearZoneEpiSite,
   onToggleSstAllInZone,
+  onAddPostingLocation,
+  onRemovePostingLocation,
 }) => {
   const [newZoneName, setNewZoneName] = useState('');
+  const [newPostingLocation, setNewPostingLocation] = useState('');
   const [showBatchForm, setShowBatchForm] = useState(false);
   const [batchText, setBatchText] = useState('');
   const [batchFeedback, setBatchFeedback] = useState<string | null>(null);
@@ -44,6 +49,10 @@ export const ZoneManager: React.FC<ZoneManagerProps> = ({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const configZone = zones.find((z) => z.id === selectedConfigZoneId) || zones[0];
+  const totalPostingCopies = useMemo(
+    () => zones.reduce((sum, z) => sum + (z.postingLocations?.length || 0), 0),
+    [zones]
+  );
 
   const zonesById = useMemo(() => {
     const map = new Map<string, Zone>();
@@ -131,9 +140,17 @@ export const ZoneManager: React.FC<ZoneManagerProps> = ({
       <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="font-display font-bold text-lg text-slate-900">
-              Zones du site <span className="font-mono-num text-sm text-slate-500">({zones.length})</span>
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display font-bold text-lg text-slate-900">
+                Zones du site <span className="font-mono-num text-sm text-slate-500">({zones.length})</span>
+              </h2>
+              {totalPostingCopies > 0 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-mono-num font-semibold text-slate-700">
+                  <Printer className="w-3 h-3 text-slate-500" />
+                  {totalPostingCopies} exemplaire{totalPostingCopies > 1 ? 's' : ''} au total
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-500 mt-1">
               Créez toutes vos zones (ex. SALLE DE PAUSE, ATELIER, BUREAUX, MAGASIN...).
             </p>
@@ -285,7 +302,20 @@ export const ZoneManager: React.FC<ZoneManagerProps> = ({
                             <span className="text-[#006B39] font-semibold">Tous les S.S.T</span>
                           </>
                         )}
+                        {(zone.postingLocations || []).length > 0 && (
+                          <>
+                            <span className="mx-1.5" aria-hidden="true">·</span>
+                            <span className="text-slate-800 font-semibold">
+                              {(zone.postingLocations || []).length} ex. à imprimer
+                            </span>
+                          </>
+                        )}
                       </p>
+                      {(zone.postingLocations || []).length > 0 && (
+                        <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                          Affiché à : {(zone.postingLocations || []).join(' · ')}
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
@@ -598,6 +628,90 @@ export const ZoneManager: React.FC<ZoneManagerProps> = ({
                     </label>
                   );
                 })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Emplacements d'affichage du plan (non imprimables) */}
+        {configZone && (
+          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Printer className="w-4 h-4 text-slate-700 shrink-0" />
+                  <h2 className="font-display font-bold text-lg text-slate-900">
+                    Lieux d&apos;affichage (non imprimé)
+                  </h2>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Notez chaque endroit où le plan de{' '}
+                  <strong className="uppercase text-slate-800">{configZone.name}</strong> est
+                  affiché pour savoir combien d&apos;exemplaires imprimer. Ces infos ne figurent
+                  pas sur l&apos;affiche A3.
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-xs font-mono-num font-bold text-slate-900 whitespace-nowrap shrink-0">
+                {(configZone.postingLocations || []).length} exemplaire
+                {(configZone.postingLocations || []).length > 1 ? 's' : ''}
+              </span>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const trimmed = newPostingLocation.trim();
+                if (!trimmed) return;
+                onAddPostingLocation(configZone.id, trimmed);
+                setNewPostingLocation('');
+              }}
+              className="flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={newPostingLocation}
+                onChange={(e) => setNewPostingLocation(e.target.value)}
+                maxLength={120}
+                placeholder="Ex. Tableau entrée, Porte vestiaire..."
+                className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-700"
+              />
+              <button
+                type="submit"
+                disabled={!newPostingLocation.trim()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 text-white text-xs font-semibold rounded-lg hover:bg-slate-800 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Ajouter</span>
+              </button>
+            </form>
+
+            {(configZone.postingLocations || []).length === 0 ? (
+              <p className="text-xs text-slate-500 py-1">
+                Aucun endroit renseigné pour cette zone.
+              </p>
+            ) : (
+              <div className="space-y-1.5 max-h-[240px] overflow-y-auto pr-0.5">
+                {(configZone.postingLocations || []).map((loc, idx) => (
+                  <div
+                    key={`${loc}-${idx}`}
+                    className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/70 text-sm text-slate-800"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono-num text-xs font-bold text-slate-400 shrink-0">
+                        {idx + 1}.
+                      </span>
+                      <span className="truncate font-medium">{loc}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onRemovePostingLocation(configZone.id, idx)}
+                      title="Supprimer cet endroit"
+                      className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded cursor-pointer shrink-0"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
           </div>

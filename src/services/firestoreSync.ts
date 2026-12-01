@@ -130,6 +130,12 @@ function buildZonePayload(
   if (typeof zone.sstAllInZone === 'boolean') {
     base.sstAllInZone = zone.sstAllInZone;
   }
+  if (Array.isArray(zone.postingLocations)) {
+    base.postingLocations = zone.postingLocations
+      .map((loc) => String(loc).trim().slice(0, 120))
+      .filter((loc) => loc.length > 0)
+      .slice(0, 50);
+  }
   if (isCreate) {
     return {
       ...base,
@@ -496,6 +502,13 @@ export function subscribeToSiteData(
             ? d.epiSitePersonIds.map(String)
             : [],
           ...(typeof d.sstAllInZone === 'boolean' ? { sstAllInZone: d.sstAllInZone } : {}),
+          ...(Array.isArray(d.postingLocations)
+            ? {
+                postingLocations: d.postingLocations
+                  .map((loc) => String(loc).trim())
+                  .filter((loc) => loc.length > 0),
+              }
+            : {}),
         };
       });
       zones.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
