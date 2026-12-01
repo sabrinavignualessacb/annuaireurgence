@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Check, Flame, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Check, Flame, MapPin, Pencil, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
 import { Person, Zone } from '../types';
 import { isNearbyToActiveZone, personCoversZone } from '../utils/posterLogic';
 import { isPersonEligibleForPoster } from '../utils/validation';
@@ -16,6 +16,7 @@ interface ZoneManagerProps {
   onToggleZoneProximity: (zoneId: string, nearbyZoneId: string, bidirectional: boolean) => void;
   onToggleEpiSitePerson: (zoneId: string, personId: string) => void;
   onClearZoneEpiSite: (zoneId: string) => void;
+  onToggleSstAllInZone: (zoneId: string) => void;
 }
 
 export const ZoneManager: React.FC<ZoneManagerProps> = ({
@@ -30,6 +31,7 @@ export const ZoneManager: React.FC<ZoneManagerProps> = ({
   onToggleZoneProximity,
   onToggleEpiSitePerson,
   onClearZoneEpiSite,
+  onToggleSstAllInZone,
 }) => {
   const [newZoneName, setNewZoneName] = useState('');
   const [showBatchForm, setShowBatchForm] = useState(false);
@@ -277,6 +279,12 @@ export const ZoneManager: React.FC<ZoneManagerProps> = ({
                             </span>
                           </>
                         )}
+                        {zone.sstAllInZone && (
+                          <>
+                            <span className="mx-1.5" aria-hidden="true">·</span>
+                            <span className="text-[#006B39] font-semibold">Tous les S.S.T</span>
+                          </>
+                        )}
                       </p>
                     </div>
                   )}
@@ -376,13 +384,45 @@ export const ZoneManager: React.FC<ZoneManagerProps> = ({
                   className="px-2.5 py-1 text-xs border border-slate-300 rounded-md bg-white"
                   aria-label="Choisir la zone à configurer"
                 >
-                  {zones.map((z) => (
+              {zones.map((z) => (
                     <option key={z.id} value={z.id}>
                       {z.name}
                     </option>
                   ))}
                 </select>
               </div>
+
+              {/* Option d'affichage de tous les SST dans la zone */}
+              <label
+                className={`flex items-start gap-3 p-3.5 rounded-lg border cursor-pointer transition-colors ${
+                  configZone.sstAllInZone
+                    ? 'border-[#008749] bg-[#ECFDF3]/70 text-slate-900'
+                    : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={Boolean(configZone.sstAllInZone)}
+                  onChange={() => onToggleSstAllInZone(configZone.id)}
+                  className="w-4 h-4 mt-0.5 accent-[#008749] rounded cursor-pointer shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-[#008749] shrink-0" />
+                    <span className="text-xs font-bold text-slate-900">
+                      Afficher tous les S.S.T dans la zone (enlever « Proche de la zone » et « Site »)
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                    Idéal pour les zones communes (Entrée personnel, Self…) : tous les S.S.T actifs du site s&apos;affichent directement au même format que les S.S.T de la zone.
+                  </p>
+                  {configZone.sstAllInZone && (
+                    <p className="text-[11px] font-medium text-[#006B39] mt-1">
+                      La liste « Proche de la zone » ci-dessous reste utilisée uniquement pour les E.P.I.
+                    </p>
+                  )}
+                </div>
+              </label>
 
               <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
                 <input

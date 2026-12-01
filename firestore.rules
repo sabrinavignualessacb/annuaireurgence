@@ -203,6 +203,7 @@ service cloud.firestore {
           'name',
           'nearbyZoneIds',
           'epiSitePersonIds',
+          'sstAllInZone',
           'ownerUid',
           'sharedUids',
           'teamShared',
@@ -212,6 +213,7 @@ service cloud.firestore {
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
         && isValidZoneIdList(data.nearbyZoneIds)
         && (!('epiSitePersonIds' in data) || isValidZoneIdList(data.epiSitePersonIds))
+        && (!('sstAllInZone' in data) || data.sstAllInZone is bool)
         && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
         && isValidSharedUids(data.sharedUids)
         && (!('teamShared' in data) || data.teamShared is bool)
@@ -377,7 +379,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (
-            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nearbyZoneIds', 'epiSitePersonIds', 'updatedAt'])
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nearbyZoneIds', 'epiSitePersonIds', 'sstAllInZone', 'updatedAt'])
             || ((siteDoc(siteId).ownerUid == request.auth.uid || isBootstrappedAdmin())
                 && incoming().diff(existing()).affectedKeys().hasOnly(['sharedUids', 'teamShared', 'updatedAt']))
           );

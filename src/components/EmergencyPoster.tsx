@@ -26,6 +26,7 @@ interface PersonRowProps {
   accentColor: 'green' | 'red' | 'orange' | 'yellow';
   tier?: PriorityTier;
   zoneScale?: number;
+  primaryScale?: number;
   siteFontSize?: number;
   sitePadY?: number;
 }
@@ -36,6 +37,7 @@ const PersonRow: React.FC<PersonRowProps> = ({
   accentColor,
   tier = 'primary',
   zoneScale = 1.15,
+  primaryScale = 1,
   siteFontSize = 10,
   sitePadY = 2,
 }) => {
@@ -50,10 +52,11 @@ const PersonRow: React.FC<PersonRowProps> = ({
   const isNearby = tier === 'nearby';
   const isSite = tier === 'site';
 
-  const primaryLastPx = Math.round(12.5 * zoneScale * 10) / 10;
-  const primaryFirstPx = Math.round(12 * zoneScale * 10) / 10;
-  const primaryNumPx = Math.round(12.5 * zoneScale * 10) / 10;
-  const primaryPadY = Math.round(4.5 * zoneScale * 10) / 10;
+  const effectivePrimaryScale = zoneScale * primaryScale;
+  const primaryLastPx = Math.round(12.5 * effectivePrimaryScale * 10) / 10;
+  const primaryFirstPx = Math.round(12 * effectivePrimaryScale * 10) / 10;
+  const primaryNumPx = Math.round(12.5 * effectivePrimaryScale * 10) / 10;
+  const primaryPadY = Math.round(4.5 * effectivePrimaryScale * 10) / 10;
 
   return (
     <div
@@ -175,9 +178,12 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
   const companyLogoSizePx = settings.companyLogoSizePx ?? 54;
   const pictogramSizePx = settings.pictogramSizePx ?? 44;
   const roleBadgeSizePx = settings.roleBadgeSizePx ?? 24;
+  const isSstAllInZone = Boolean(activeZone?.sstAllInZone);
 
+  const sstAllListContainerRef = useRef<HTMLDivElement>(null);
   const siteListContainerRef = useRef<HTMLDivElement>(null);
   const epiSiteListContainerRef = useRef<HTMLDivElement>(null);
+  const [sstPrimaryScale, setSstPrimaryScale] = useState(1);
   const [siteDensity, setSiteDensity] = useState<{ fontSize: number; padY: number }>({
     fontSize: 10,
     padY: 2,
@@ -223,7 +229,31 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
       );
     };
 
+    const computeSstPrimaryScale = () => {
+      const container = sstAllListContainerRef.current;
+      const count = columns.sstZone.length;
+      if (!isSstAllInZone || !container || count === 0) {
+        setSstPrimaryScale((prev) => (prev === 1 ? prev : 1));
+        return;
+      }
+      const availableHeight = container.clientHeight;
+      if (availableHeight <= 0) return;
+
+      const naturalLastPx = Math.round(12.5 * zoneScale * 10) / 10;
+      const naturalPadY = Math.round(4.5 * zoneScale * 10) / 10;
+      const naturalRowHeight = naturalLastPx * 1.28 + naturalPadY * 2 + 1;
+      const totalNatural = count * naturalRowHeight;
+
+      const nextScale =
+        totalNatural <= availableHeight
+          ? 1
+          : Math.max(0.45, Math.floor((availableHeight / totalNatural) * 100) / 100);
+
+      setSstPrimaryScale((prev) => (prev === nextScale ? prev : nextScale));
+    };
+
     const updateAll = () => {
+      computeSstPrimaryScale();
       computeDensity(siteListContainerRef.current, columns.sstSite.length, setSiteDensity);
       computeDensity(epiSiteListContainerRef.current, columns.epiSite.length, setEpiSiteDensity);
     };
@@ -232,10 +262,12 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
 
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(updateAll);
+    if (sstAllListContainerRef.current) observer.observe(sstAllListContainerRef.current);
     if (siteListContainerRef.current) observer.observe(siteListContainerRef.current);
     if (epiSiteListContainerRef.current) observer.observe(epiSiteListContainerRef.current);
     return () => observer.disconnect();
   }, [
+    isSstAllInZone,
     columns.sstSite.length,
     columns.sstZone.length,
     columns.sstNearby.length,
@@ -287,20 +319,49 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 flex flex-col divide-y divide-[#008749]/25 overflow-hidden">
+          <div
+            className={`flex-1 min-h-0 flex flex-col overflow-hidden ${
+              isSstAllInZone ? '' : 'divide-y divide-[#008749]/25'
+            }`}
+          >
             {/* Bloc 1 : Zone active — MIS EN ÉVIDENCE PRIORITAIRE */}
-            <div className="px-3 pt-2 pb-2 bg-[#DCFCE7]/80 border-b-2 border-[#008749]/50 flex-shrink-0">
+            <div
+              className={`px-3 pt-2 pb-2 bg-[#DCFCE7]/80 ${
+                isSstAllInZone
+                  ? 'flex-1 min-h-0 flex flex-col overflow-hidden'
+                  : 'border-b-2 border-[#008749]/50 flex-shrink-0'
+              }`}
+            >
               <div
                 style={{
                   fontSize: `${zoneBannerFontSize}px`,
                   paddingTop: `${zoneBannerPadY}px`,
                   paddingBottom: `${zoneBannerPadY}px`,
                 }}
-                className="bg-[#008749] text-white font-display font-extrabold uppercase tracking-wider px-3 rounded-sm mb-1.5 text-center shadow-xs leading-tight"
+                className="bg-[#008749] text-white font-display font-extrabold uppercase tracking-wider px-3 rounded-sm mb-1.5 text-center shadow-xs leading-tight shrink-0"
               >
                 {activeZoneName}
               </div>
-              {columns.sstZone.length > 0 ? (
+              {isSstAllInZone ? (
+                <div ref={sstAllListContainerRef} className="flex-1 min-h-0 overflow-hidden">
+                  {columns.sstZone.length > 0 ? (
+                    <div>
+                      {columns.sstZone.map((p) => (
+                        <PersonRow
+                          key={p.id}
+                          person={p}
+                          accentColor="green"
+                          tier="primary"
+                          zoneScale={zoneScale}
+                          primaryScale={sstPrimaryScale}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <EmptySectionNotice label="Aucun S.S.T actif sur site" />
+                  )}
+                </div>
+              ) : columns.sstZone.length > 0 ? (
                 <div>
                   {columns.sstZone.map((p) => (
                     <PersonRow
@@ -318,63 +379,67 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
             </div>
 
             {/* Bloc 2 : PROCHE DE LA ZONE — Transparence intermédiaire */}
-            <div className="px-3 py-1.5 flex-shrink-0">
-              <div
-                style={{ fontSize: `${zoneBannerFontSize}px` }}
-                className="text-[#008749] font-display font-extrabold uppercase tracking-wider text-center leading-tight py-0.5 mb-1"
-              >
-                PROCHE DE LA ZONE
+            {!isSstAllInZone && (
+              <div className="px-3 py-1.5 flex-shrink-0">
+                <div
+                  style={{ fontSize: `${zoneBannerFontSize}px` }}
+                  className="text-[#008749] font-display font-extrabold uppercase tracking-wider text-center leading-tight py-0.5 mb-1"
+                >
+                  PROCHE DE LA ZONE
+                </div>
+                <div className="opacity-65">
+                  {columns.sstNearby.length > 0 ? (
+                    <div>
+                      {columns.sstNearby.map((p) => (
+                        <PersonRow
+                          key={p.id}
+                          person={p}
+                          zoneLabel={getNearbyDisplayZoneName(p, activeZone, zonesById)}
+                          accentColor="green"
+                          tier="nearby"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <EmptySectionNotice label="Aucun S.S.T à proximité" />
+                  )}
+                </div>
               </div>
-              <div className="opacity-65">
-                {columns.sstNearby.length > 0 ? (
-                  <div>
-                    {columns.sstNearby.map((p) => (
-                      <PersonRow
-                        key={p.id}
-                        person={p}
-                        zoneLabel={getNearbyDisplayZoneName(p, activeZone, zonesById)}
-                        accentColor="green"
-                        tier="nearby"
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <EmptySectionNotice label="Aucun S.S.T à proximité" />
-                )}
-              </div>
-            </div>
+            )}
 
             {/* Bloc 3 : SITE — Plus grande transparence */}
-            <div className="px-3 py-1.5 flex-1 min-h-0 flex flex-col overflow-hidden">
-              <div
-                style={{ fontSize: `${zoneBannerFontSize}px` }}
-                className="text-slate-400 font-display font-extrabold uppercase tracking-wider text-center leading-tight py-0.5 mb-1 shrink-0"
-              >
-                SITE
+            {!isSstAllInZone && (
+              <div className="px-3 py-1.5 flex-1 min-h-0 flex flex-col overflow-hidden">
+                <div
+                  style={{ fontSize: `${zoneBannerFontSize}px` }}
+                  className="text-slate-400 font-display font-extrabold uppercase tracking-wider text-center leading-tight py-0.5 mb-1 shrink-0"
+                >
+                  SITE
+                </div>
+                <div
+                  ref={siteListContainerRef}
+                  className="flex-1 min-h-0 overflow-hidden opacity-45"
+                >
+                  {columns.sstSite.length > 0 ? (
+                    <div className="flex flex-col">
+                      {columns.sstSite.map((p) => (
+                        <PersonRow
+                          key={p.id}
+                          person={p}
+                          zoneLabel={zonesById.get(p.primaryZoneId)?.name}
+                          accentColor="green"
+                          tier="site"
+                          siteFontSize={siteDensity.fontSize}
+                          sitePadY={siteDensity.padY}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <EmptySectionNotice label="Aucun autre S.S.T actif sur site" />
+                  )}
+                </div>
               </div>
-              <div
-                ref={siteListContainerRef}
-                className="flex-1 min-h-0 overflow-hidden opacity-45"
-              >
-                {columns.sstSite.length > 0 ? (
-                  <div className="flex flex-col">
-                    {columns.sstSite.map((p) => (
-                      <PersonRow
-                        key={p.id}
-                        person={p}
-                        zoneLabel={zonesById.get(p.primaryZoneId)?.name}
-                        accentColor="green"
-                        tier="site"
-                        siteFontSize={siteDensity.fontSize}
-                        sitePadY={siteDensity.padY}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <EmptySectionNotice label="Aucun autre S.S.T actif sur site" />
-                )}
-              </div>
-            </div>
+            )}
           </div>
         </section>
 

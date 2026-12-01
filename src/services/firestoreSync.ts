@@ -119,7 +119,7 @@ function buildZonePayload(
   isCreate: boolean,
   teamShared = true
 ) {
-  const base = {
+  const base: Record<string, unknown> = {
     name: (zone.name || 'ZONE').trim().toUpperCase().slice(0, 120),
     nearbyZoneIds: (zone.nearbyZoneIds || []).slice(0, 50).map((id) => String(id).slice(0, 128)),
     epiSitePersonIds: (zone.epiSitePersonIds || [])
@@ -127,6 +127,9 @@ function buildZonePayload(
       .map((id) => String(id).slice(0, 128)),
     updatedAt: serverTimestamp(),
   };
+  if (typeof zone.sstAllInZone === 'boolean') {
+    base.sstAllInZone = zone.sstAllInZone;
+  }
   if (isCreate) {
     return {
       ...base,
@@ -492,6 +495,7 @@ export function subscribeToSiteData(
           epiSitePersonIds: Array.isArray(d.epiSitePersonIds)
             ? d.epiSitePersonIds.map(String)
             : [],
+          ...(typeof d.sstAllInZone === 'boolean' ? { sstAllInZone: d.sstAllInZone } : {}),
         };
       });
       zones.sort((a, b) => a.name.localeCompare(b.name, 'fr'));

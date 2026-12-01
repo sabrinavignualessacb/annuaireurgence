@@ -20,6 +20,7 @@ import {
   Minimize2,
   Plus,
   Printer,
+  ShieldCheck,
   Upload,
   X,
 } from 'lucide-react';
@@ -897,6 +898,46 @@ export default function App() {
     }
   };
 
+  const handleToggleZoneSstAllInZone = (zoneId: string) => {
+    if (!requireEditAccess()) return;
+    setSyncError(null);
+    const prevSnapshot = dataRef.current;
+    const targetZone = prevSnapshot.zones.find((z) => z.id === zoneId);
+    if (!targetZone) return;
+
+    const updatedZone: Zone = {
+      ...targetZone,
+      sstAllInZone: !targetZone.sstAllInZone,
+    };
+    const nextSettings = withAutoDate(prevSnapshot);
+
+    setData((prev) => ({
+      ...prev,
+      zones: prev.zones.map((z) => (z.id === zoneId ? updatedZone : z)),
+      settings: withAutoDate(prev),
+    }));
+    setSidebarToast(
+      updatedZone.sstAllInZone
+        ? `Tous les S.S.T affichés pour "${updatedZone.name}".`
+        : `Affichage standard S.S.T rétabli pour "${updatedZone.name}".`
+    );
+
+    if (isCloudReady && canEditCloud && siteId && siteOwnerUid) {
+      void upsertZoneInFirestore(
+        siteId,
+        updatedZone,
+        siteOwnerUid,
+        sharedUids,
+        false,
+        teamShared,
+        handlePermissionDenied
+      );
+      if (prevSnapshot.settings.autoUpdateDate) {
+        syncSettingsToCloud(nextSettings, prevSnapshot.activeZoneId);
+      }
+    }
+  };
+
   // Handlers Settings & Import/Export
   const handleUpdateSettings = (partial: Partial<PosterSettings>) => {
     if (!requireEditAccess()) return;
@@ -1130,13 +1171,22 @@ export default function App() {
                   Effectifs sur l&apos;affiche
                 </h2>
                 <div className="space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between text-slate-700">
-                    <span>S.S.T (Zone / Proche / Site)</span>
-                    <span className="font-mono-num font-bold text-[#006B39]">
-                      {posterColumns.sstZone.length} / {posterColumns.sstNearby.length} /{' '}
-                      {posterColumns.sstSite.length}
-                    </span>
-                  </div>
+                  {activeZone?.sstAllInZone ? (
+                    <div className="flex items-center justify-between text-slate-700">
+                      <span>S.S.T (Tous affichés)</span>
+                      <span className="font-mono-num font-bold text-[#006B39]">
+                        {posterColumns.sstZone.length}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between text-slate-700">
+                      <span>S.S.T (Zone / Proche / Site)</span>
+                      <span className="font-mono-num font-bold text-[#006B39]">
+                        {posterColumns.sstZone.length} / {posterColumns.sstNearby.length} /{' '}
+                        {posterColumns.sstSite.length}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between text-slate-700">
                     <span>E.P.I (Zone / Proche / Site)</span>
                     <span className="font-mono-num font-bold text-[#B91C1C]">
@@ -1151,16 +1201,31 @@ export default function App() {
                     </span>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!requireEditAccess()) return;
-                    setEpiSiteModalOpen(true);
-                  }}
-                  className="text-[11px] font-semibold text-red-700 hover:underline cursor-pointer"
-                >
-                  Choisir des E.P.I « Site » pour cette zone →
-                </button>
+                <div className="space-y-1.5">
+                  {activeZone && (
+                    <label className="flex items-start gap-2 text-[11px] text-slate-700 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(activeZone.sstAllInZone)}
+                        onChange={() => handleToggleZoneSstAllInZone(activeZone.id)}
+                        className="w-3.5 h-3.5 mt-0.5 accent-[#008749] rounded cursor-pointer shrink-0"
+                      />
+                      <span className="font-medium leading-snug">
+                        Afficher tous les S.S.T (sans Proche / Site)
+                      </span>
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!requireEditAccess()) return;
+                      setEpiSiteModalOpen(true);
+                    }}
+                    className="text-[11px] font-semibold text-red-700 hover:underline cursor-pointer block"
+                  >
+                    Choisir des E.P.I « Site » pour cette zone →
+                  </button>
+                </div>
 
                 {excludedPeopleCount > 0 && (
                   <button
@@ -1367,6 +1432,24 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
+                  {activeZone && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleZoneSstAllInZone(activeZone.id)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                        activeZone.sstAllInZone
+                          ? 'text-[#006B39] bg-emerald-50 border-emerald-300 hover:bg-emerald-100/70'
+                          : 'text-slate-700 bg-white border-slate-300 hover:bg-slate-50'
+                      }`}
+                      title="Afficher tous les S.S.T du site dans le bloc principal (sans Proche de la zone ni Site)"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#008749]" />
+                      <span>
+                        {activeZone.sstAllInZone ? 'Tous les S.S.T : Oui' : 'Tous les S.S.T'}
+                      </span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => {
@@ -1549,6 +1632,7 @@ export default function App() {
                 onToggleZoneProximity={handleToggleZoneProximity}
                 onToggleEpiSitePerson={handleToggleEpiSitePerson}
                 onClearZoneEpiSite={handleClearZoneEpiSite}
+                onToggleSstAllInZone={handleToggleZoneSstAllInZone}
               />
             </div>
           )}

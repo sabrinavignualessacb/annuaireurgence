@@ -85,12 +85,22 @@ export function computePosterColumns(
 
   // Colonne 1 : S.S.T
   const allSst = eligible.filter((p) => p.roles.includes('SST'));
-  const sstZone = allSst.filter((p) => personCoversZone(p, activeZone.id)).sort(sortByLastName);
-  const sstNearby = allSst
-    .filter((p) => !personCoversZone(p, activeZone.id) && isNearbyToActiveZone(p, activeZone))
-    .sort(sortByLastName);
-  const sstZoneAndNearbyIds = new Set([...sstZone, ...sstNearby].map((p) => p.id));
-  const sstSite = allSst.filter((p) => !sstZoneAndNearbyIds.has(p.id)).sort(sortByLastName);
+  let sstZone: Person[];
+  let sstNearby: Person[];
+  let sstSite: Person[];
+
+  if (activeZone.sstAllInZone) {
+    sstZone = [...allSst].sort(sortByLastName);
+    sstNearby = [];
+    sstSite = [];
+  } else {
+    sstZone = allSst.filter((p) => personCoversZone(p, activeZone.id)).sort(sortByLastName);
+    sstNearby = allSst
+      .filter((p) => !personCoversZone(p, activeZone.id) && isNearbyToActiveZone(p, activeZone))
+      .sort(sortByLastName);
+    const sstZoneAndNearbyIds = new Set([...sstZone, ...sstNearby].map((p) => p.id));
+    sstSite = allSst.filter((p) => !sstZoneAndNearbyIds.has(p.id)).sort(sortByLastName);
+  }
 
   // Colonne 2 : E.P.I
   const allEpi = eligible.filter((p) => p.roles.includes('EPI'));
