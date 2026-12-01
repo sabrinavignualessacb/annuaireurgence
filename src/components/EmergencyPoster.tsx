@@ -27,8 +27,6 @@ interface PersonRowProps {
   tier?: PriorityTier;
   zoneScale?: number;
   primaryScale?: number;
-  siteFontSize?: number;
-  sitePadY?: number;
 }
 
 const PersonRow: React.FC<PersonRowProps> = ({
@@ -38,8 +36,6 @@ const PersonRow: React.FC<PersonRowProps> = ({
   tier = 'primary',
   zoneScale = 1.15,
   primaryScale = 1,
-  siteFontSize = 10,
-  sitePadY = 2,
 }) => {
   const numColorMap = {
     green: 'text-[#006B39]',
@@ -52,26 +48,24 @@ const PersonRow: React.FC<PersonRowProps> = ({
   const isNearby = tier === 'nearby';
   const isSite = tier === 'site';
 
-  const effectivePrimaryScale = zoneScale * primaryScale;
-  const primaryLastPx = Math.round(12.5 * effectivePrimaryScale * 10) / 10;
-  const primaryFirstPx = Math.round(12 * effectivePrimaryScale * 10) / 10;
-  const primaryNumPx = Math.round(12.5 * effectivePrimaryScale * 10) / 10;
-  const primaryPadY = Math.round(4.5 * effectivePrimaryScale * 10) / 10;
+  const effectiveScale = zoneScale * (isNearby ? 1 : primaryScale);
+  const lastPx = Math.round(12.5 * effectiveScale * 10) / 10;
+  const firstPx = Math.round(12 * effectiveScale * 10) / 10;
+  const numPx = Math.round(12.5 * effectiveScale * 10) / 10;
+  const padY = isPrimary
+    ? Math.round(4.5 * effectiveScale * 10) / 10
+    : isNearby
+    ? Math.round(3 * zoneScale * 10) / 10
+    : Math.round(2.5 * effectiveScale * 10) / 10;
 
   return (
     <div
-      style={
-        isPrimary
-          ? { paddingTop: `${primaryPadY}px`, paddingBottom: `${primaryPadY}px` }
-          : isSite
-          ? { paddingTop: `${sitePadY}px`, paddingBottom: `${sitePadY}px` }
-          : undefined
-      }
+      style={{ paddingTop: `${padY}px`, paddingBottom: `${padY}px` }}
       className={`flex items-baseline justify-between gap-2 border-b last:border-b-0 ${
         isPrimary
           ? 'border-slate-300/80'
           : isNearby
-          ? 'py-[3px] border-slate-200/70'
+          ? 'border-slate-200/70'
           : 'border-slate-200/50'
       }`}
     >
@@ -81,18 +75,12 @@ const PersonRow: React.FC<PersonRowProps> = ({
         }`}
       >
         <span
-          style={
-            isPrimary
-              ? { fontSize: `${primaryLastPx}px` }
-              : isSite
-              ? { fontSize: `${siteFontSize}px`, lineHeight: 1.18 }
-              : undefined
-          }
+          style={{ fontSize: `${lastPx}px` }}
           className={`font-display uppercase leading-tight tracking-tight ${
             isPrimary
               ? 'font-extrabold text-slate-950'
               : isNearby
-              ? 'font-bold text-slate-800 text-[11px]'
+              ? 'font-bold text-slate-800'
               : 'font-semibold text-slate-700 shrink-0'
           }`}
         >
@@ -100,18 +88,12 @@ const PersonRow: React.FC<PersonRowProps> = ({
         </span>
         {person.firstName.trim() && (
           <span
-            style={
-              isPrimary
-                ? { fontSize: `${primaryFirstPx}px` }
-                : isSite
-                ? { fontSize: `${Math.max(5.5, siteFontSize - 0.5)}px`, lineHeight: 1.18 }
-                : undefined
-            }
+            style={{ fontSize: `${firstPx}px` }}
             className={`leading-tight ${
               isPrimary
                 ? 'font-semibold text-slate-900'
                 : isNearby
-                ? 'font-medium text-slate-700 text-[10.5px]'
+                ? 'font-medium text-slate-700'
                 : 'font-normal text-slate-600 shrink-0'
             }`}
           >
@@ -122,7 +104,7 @@ const PersonRow: React.FC<PersonRowProps> = ({
           <span
             style={
               isSite
-                ? { fontSize: `${Math.max(5, siteFontSize - 1.5)}px`, lineHeight: 1.18 }
+                ? { fontSize: `${Math.max(7, lastPx - 2)}px`, lineHeight: 1.18 }
                 : undefined
             }
             className={`font-medium truncate min-w-0 ${
@@ -134,20 +116,14 @@ const PersonRow: React.FC<PersonRowProps> = ({
         )}
       </div>
       <span
-        style={
-          isPrimary
-            ? { fontSize: `${primaryNumPx}px` }
-            : isSite
-            ? { fontSize: `${siteFontSize}px`, lineHeight: 1.18 }
-            : undefined
-        }
+        style={{ fontSize: `${numPx}px` }}
         className={`font-mono-num leading-tight shrink-0 whitespace-nowrap ${
           numColorMap[accentColor]
         } ${
           isPrimary
             ? 'font-extrabold'
             : isNearby
-            ? 'font-bold text-[11px]'
+            ? 'font-bold'
             : 'font-semibold'
         }`}
       >
@@ -183,63 +159,25 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
   const siteListContainerRef = useRef<HTMLDivElement>(null);
   const epiSiteListContainerRef = useRef<HTMLDivElement>(null);
   const [sstPrimaryScale, setSstPrimaryScale] = useState(1);
-  const [siteDensity, setSiteDensity] = useState<{ fontSize: number; padY: number }>({
-    fontSize: 10,
-    padY: 2,
-  });
-  const [epiSiteDensity, setEpiSiteDensity] = useState<{ fontSize: number; padY: number }>({
-    fontSize: 10,
-    padY: 2,
-  });
+  const [sstSiteScale, setSstSiteScale] = useState(1);
+  const [epiSiteScale, setEpiSiteScale] = useState(1);
 
   useLayoutEffect(() => {
-    const computeDensity = (
+    const computeScaleForList = (
       container: HTMLDivElement | null,
       count: number,
-      setter: React.Dispatch<React.SetStateAction<{ fontSize: number; padY: number }>>
+      basePadFactor: number,
+      setter: React.Dispatch<React.SetStateAction<number>>
     ) => {
       if (!container || count === 0) {
-        setter((prev) =>
-          prev.fontSize === 10 && prev.padY === 2 ? prev : { fontSize: 10, padY: 2 }
-        );
-        return;
-      }
-
-      const availableHeight = container.clientHeight;
-      if (availableHeight <= 0) return;
-
-      const borderPerRow = count > 1 ? (count - 1) / count : 0;
-      const targetPerRow = availableHeight / count;
-      const maxTextAndPad = targetPerRow - borderPerRow;
-
-      let nextFontSize = 10;
-      let nextPadY = 2;
-
-      if (maxTextAndPad < 15.8) {
-        nextPadY = maxTextAndPad >= 13 ? 1 : maxTextAndPad >= 10.5 ? 0.5 : 0;
-        const computedFont = Math.floor(((maxTextAndPad - nextPadY * 2) / 1.18) * 10) / 10;
-        nextFontSize = Math.max(5.5, Math.min(10, computedFont));
-      }
-
-      setter((prev) =>
-        prev.fontSize === nextFontSize && prev.padY === nextPadY
-          ? prev
-          : { fontSize: nextFontSize, padY: nextPadY }
-      );
-    };
-
-    const computeSstPrimaryScale = () => {
-      const container = sstAllListContainerRef.current;
-      const count = columns.sstZone.length;
-      if (!isSstAllInZone || !container || count === 0) {
-        setSstPrimaryScale((prev) => (prev === 1 ? prev : 1));
+        setter((prev) => (prev === 1 ? prev : 1));
         return;
       }
       const availableHeight = container.clientHeight;
       if (availableHeight <= 0) return;
 
       const naturalLastPx = Math.round(12.5 * zoneScale * 10) / 10;
-      const naturalPadY = Math.round(4.5 * zoneScale * 10) / 10;
+      const naturalPadY = Math.round(basePadFactor * zoneScale * 10) / 10;
       const naturalRowHeight = naturalLastPx * 1.28 + naturalPadY * 2 + 1;
       const totalNatural = count * naturalRowHeight;
 
@@ -248,13 +186,23 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
           ? 1
           : Math.max(0.45, Math.floor((availableHeight / totalNatural) * 100) / 100);
 
-      setSstPrimaryScale((prev) => (prev === nextScale ? prev : nextScale));
+      setter((prev) => (prev === nextScale ? prev : nextScale));
     };
 
     const updateAll = () => {
-      computeSstPrimaryScale();
-      computeDensity(siteListContainerRef.current, columns.sstSite.length, setSiteDensity);
-      computeDensity(epiSiteListContainerRef.current, columns.epiSite.length, setEpiSiteDensity);
+      computeScaleForList(
+        isSstAllInZone ? sstAllListContainerRef.current : null,
+        isSstAllInZone ? columns.sstZone.length : 0,
+        4.5,
+        setSstPrimaryScale
+      );
+      computeScaleForList(siteListContainerRef.current, columns.sstSite.length, 2.5, setSstSiteScale);
+      computeScaleForList(
+        epiSiteListContainerRef.current,
+        columns.epiSite.length,
+        2.5,
+        setEpiSiteScale
+      );
     };
 
     updateAll();
@@ -302,17 +250,17 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
       <main className="flex-1 min-h-0 px-3 pt-2.5 pb-1.5 grid grid-cols-3 gap-3">
         {/* COLONNE GAUCHE : S.S.T (encadré vert) */}
         <section className="border-[2.5px] border-[#008749] rounded-md flex flex-col min-h-0 bg-white overflow-hidden">
-          {/* En-tête SST — hauteur fixe h-[78px] alignée avec EPI et Évacuation */}
-          <div className="h-[78px] bg-white border-b-2 border-[#008749] px-3 flex items-center gap-2.5 shrink-0">
+          {/* En-tête SST — hauteur fixe h-[86px] alignée avec EPI et Évacuation */}
+          <div className="h-[86px] bg-white border-b-2 border-[#008749] px-3 flex items-center gap-2.5 shrink-0">
             <SstPictogram
               sizePx={pictogramSizePx}
               customLogoUrl={settings.sstLogoDataUrl}
             />
             <div className="min-w-0">
-              <h2 className="font-display font-extrabold text-[15px] text-[#006B39] leading-tight tracking-tight">
+              <h2 className="font-display font-extrabold text-[18px] text-[#006B39] leading-tight tracking-tight">
                 S.S.T
               </h2>
-              <p className="text-[10.5px] text-slate-700 leading-snug font-medium mt-0.5">
+              <p className="text-[12px] text-slate-700 leading-snug font-medium mt-0.5">
                 Ils connaissent les gestes premiers secours en cas d&apos;accident...
               </p>
             </div>
@@ -395,6 +343,7 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                           person={p}
                           accentColor="green"
                           tier="nearby"
+                          zoneScale={zoneScale}
                         />
                       ))}
                     </div>
@@ -426,8 +375,8 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                           person={p}
                           accentColor="green"
                           tier="site"
-                          siteFontSize={siteDensity.fontSize}
-                          sitePadY={siteDensity.padY}
+                          zoneScale={zoneScale}
+                          primaryScale={sstSiteScale}
                         />
                       ))}
                     </div>
@@ -442,17 +391,17 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
 
         {/* COLONNE CENTRALE : ÉQUIPIERS DE PREMIÈRE INTERVENTION (encadré rouge) */}
         <section className="border-[2.5px] border-[#D91E18] rounded-md flex flex-col min-h-0 bg-white overflow-hidden">
-          {/* En-tête EPI — hauteur fixe h-[78px] alignée avec SST et Évacuation */}
-          <div className="h-[78px] bg-white border-b-2 border-[#D91E18] px-3 flex items-center gap-2.5 shrink-0">
+          {/* En-tête EPI — hauteur fixe h-[86px] alignée avec SST et Évacuation */}
+          <div className="h-[86px] bg-white border-b-2 border-[#D91E18] px-3 flex items-center gap-2.5 shrink-0">
             <EpiPictogram
               sizePx={pictogramSizePx}
               customLogoUrl={settings.epiLogoDataUrl}
             />
             <div className="min-w-0">
-              <h2 className="font-display font-extrabold text-[13.5px] text-[#B91C1C] leading-[1.15] uppercase tracking-tight">
+              <h2 className="font-display font-extrabold text-[15.5px] text-[#B91C1C] leading-[1.12] uppercase tracking-tight">
                 ÉQUIPIERS DE PREMIÈRE INTERVENTION
               </h2>
-              <p className="text-[10px] text-slate-700 leading-tight font-medium mt-0.5">
+              <p className="text-[11.5px] text-slate-700 leading-snug font-medium mt-0.5">
                 Lutte contre le début d&apos;incendie et mise en sécurité...
               </p>
             </div>
@@ -511,6 +460,7 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                         person={p}
                         accentColor="red"
                         tier="nearby"
+                        zoneScale={zoneScale}
                       />
                     ))}
                   </div>
@@ -563,8 +513,8 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                         person={p}
                         accentColor="red"
                         tier="site"
-                        siteFontSize={epiSiteDensity.fontSize}
-                        sitePadY={epiSiteDensity.padY}
+                        zoneScale={zoneScale}
+                        primaryScale={epiSiteScale}
                       />
                     ))}
                   </div>
@@ -576,17 +526,17 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
 
         {/* COLONNE DROITE : ÉVACUATION SECOURS (encadré vert, Serre-file Orange / Guide Jaune) */}
         <section className="border-[2.5px] border-[#008749] rounded-md flex flex-col min-h-0 bg-white overflow-hidden">
-          {/* En-tête Évacuation — hauteur fixe h-[78px] alignée avec SST et EPI */}
-          <div className="h-[78px] bg-white border-b-2 border-[#008749] px-3 flex items-center gap-2.5 shrink-0">
+          {/* En-tête Évacuation — hauteur fixe h-[86px] alignée avec SST et EPI */}
+          <div className="h-[86px] bg-white border-b-2 border-[#008749] px-3 flex items-center gap-2.5 shrink-0">
             <EvacuationPictogram
               sizePx={pictogramSizePx}
               customLogoUrl={settings.evacuationLogoDataUrl}
             />
             <div className="min-w-0">
-              <h2 className="font-display font-extrabold text-[15px] text-[#006B39] leading-tight uppercase tracking-tight">
+              <h2 className="font-display font-extrabold text-[17.5px] text-[#006B39] leading-tight uppercase tracking-tight">
                 ÉVACUATION SECOURS
               </h2>
-              <p className="text-[10.5px] text-slate-700 leading-snug font-medium mt-0.5">
+              <p className="text-[12px] text-slate-700 leading-snug font-medium mt-0.5">
                 Coordination de l&apos;évacuation vers le point de rassemblement...
               </p>
             </div>
