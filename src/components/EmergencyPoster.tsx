@@ -565,7 +565,6 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                       <PersonRow
                         key={p.id}
                         person={p}
-                        zoneLabel={zonesById.get(p.primaryZoneId)?.name}
                         accentColor="red"
                         tier="site"
                         siteFontSize={epiSiteDensity.fontSize}
