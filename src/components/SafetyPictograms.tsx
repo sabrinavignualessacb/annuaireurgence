@@ -17,7 +17,7 @@ export const SstPictogram: React.FC<PictogramProps> = ({
         src={customLogoUrl}
         alt="Logo S.S.T"
         style={{ width: `${sizePx}px`, height: `${sizePx}px` }}
-        className={`object-contain shrink-0 rounded ${className}`}
+        className={`object-contain shrink-0 block ${className}`}
         referrerPolicy="no-referrer"
       />
     );
@@ -65,7 +65,7 @@ export const EpiPictogram: React.FC<PictogramProps> = ({
         src={customLogoUrl}
         alt="Logo E.P.I"
         style={{ width: `${sizePx}px`, height: `${sizePx}px` }}
-        className={`object-contain shrink-0 rounded ${className}`}
+        className={`object-contain shrink-0 block ${className}`}
         referrerPolicy="no-referrer"
       />
     );
@@ -115,7 +115,7 @@ export const EvacuationPictogram: React.FC<PictogramProps> = ({
         src={customLogoUrl}
         alt="Logo Évacuation Secours"
         style={{ width: `${sizePx}px`, height: `${sizePx}px` }}
-        className={`object-contain shrink-0 rounded ${className}`}
+        className={`object-contain shrink-0 block ${className}`}
         referrerPolicy="no-referrer"
       />
     );

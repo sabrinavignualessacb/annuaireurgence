@@ -158,7 +158,7 @@ export function validateAndParseJsonImport(rawText: string): AppData {
         parsed.settings &&
         typeof parsed.settings.pictogramSizePx === 'number' &&
         parsed.settings.pictogramSizePx >= 28 &&
-        parsed.settings.pictogramSizePx <= 68
+        parsed.settings.pictogramSizePx <= 96
           ? parsed.settings.pictogramSizePx
           : 44,
       roleBadgeSizePx:

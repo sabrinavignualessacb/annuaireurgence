@@ -541,7 +541,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               id="pictogram-size-range"
               type="range"
               min={30}
-              max={64}
+              max={84}
               step={2}
               value={settings.pictogramSizePx ?? 44}
               onChange={(e) =>

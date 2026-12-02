@@ -184,7 +184,7 @@ service cloud.firestore {
         && (!('evacuationLogoDataUrl' in data) || (data.evacuationLogoDataUrl is string && data.evacuationLogoDataUrl.size() <= 100000))
         && (!('serreFileLogoDataUrl' in data) || (data.serreFileLogoDataUrl is string && data.serreFileLogoDataUrl.size() <= 100000))
         && (!('guideLogoDataUrl' in data) || (data.guideLogoDataUrl is string && data.guideLogoDataUrl.size() <= 100000))
-        && (!('pictogramSizePx' in data) || (data.pictogramSizePx is number && data.pictogramSizePx >= 28 && data.pictogramSizePx <= 68))
+        && (!('pictogramSizePx' in data) || (data.pictogramSizePx is number && data.pictogramSizePx >= 28 && data.pictogramSizePx <= 96))
         && (!('roleBadgeSizePx' in data) || (data.roleBadgeSizePx is number && data.roleBadgeSizePx >= 18 && data.roleBadgeSizePx <= 48))
         && data.lastUpdatedDate is string && data.lastUpdatedDate.size() <= 20
         && data.autoUpdateDate is bool

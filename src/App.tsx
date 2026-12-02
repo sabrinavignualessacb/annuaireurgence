@@ -1115,7 +1115,7 @@ export default function App() {
   const effectiveScale = zoomMode === '100' ? 1 : fitScale;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 overflow-x-hidden">
+    <div className="print-app-root min-h-screen flex flex-col bg-slate-50 text-slate-900 overflow-x-hidden">
       {/* Barre supérieure (Contrat 3 zones, masquée à l'impression) */}
       <header className="no-print bg-white border-b border-slate-200 px-4 lg:px-6 min-h-16 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 lg:gap-6 sticky top-0 z-30">
         {/* Zone 1 : Marque */}
@@ -1709,7 +1709,7 @@ export default function App() {
                         }
                       : undefined
                   }
-                  className="print:!w-full print:!h-auto shrink-0"
+                  className="print-poster-frame shrink-0"
                 >
                   <div
                     style={
@@ -1720,7 +1720,7 @@ export default function App() {
                           }
                         : undefined
                     }
-                    className="print:!transform-none"
+                    className="print-poster-scale"
                   >
                     <EmergencyPoster
                       activeZone={activeZone}
