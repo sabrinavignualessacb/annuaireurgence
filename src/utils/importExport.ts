@@ -194,6 +194,13 @@ export function validateAndParseJsonImport(rawText: string): AppData {
         parsed.settings.zoneScale <= 1.6
           ? parsed.settings.zoneScale
           : 1.15,
+      siteRowSpacingPx:
+        parsed.settings &&
+        typeof parsed.settings.siteRowSpacingPx === 'number' &&
+        parsed.settings.siteRowSpacingPx >= 0 &&
+        parsed.settings.siteRowSpacingPx <= 6
+          ? parsed.settings.siteRowSpacingPx
+          : 1,
       emergencyBoxShape:
         parsed.settings &&
         ['pills', 'stacked', 'rounded', 'chamfer'].includes(

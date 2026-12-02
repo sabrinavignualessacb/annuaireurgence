@@ -28,6 +28,7 @@ interface PersonRowProps {
   zoneScale?: number;
   primaryScale?: number;
   customPadY?: number;
+  siteLineHeight?: number;
 }
 
 const PersonRow: React.FC<PersonRowProps> = ({
@@ -38,6 +39,7 @@ const PersonRow: React.FC<PersonRowProps> = ({
   zoneScale = 1.15,
   primaryScale = 1,
   customPadY,
+  siteLineHeight = 1.1,
 }) => {
   const numColorMap = {
     green: 'text-[#006B39]',
@@ -61,7 +63,7 @@ const PersonRow: React.FC<PersonRowProps> = ({
       ? Math.round(4.5 * effectiveScale * 10) / 10
       : isNearby
       ? Math.round(3 * zoneScale * 10) / 10
-      : Math.round(2.5 * effectiveScale * 10) / 10;
+      : Math.round(1 * effectiveScale * 10) / 10;
 
   return (
     <div
@@ -80,7 +82,10 @@ const PersonRow: React.FC<PersonRowProps> = ({
         }`}
       >
         <span
-          style={{ fontSize: `${lastPx}px` }}
+          style={{
+            fontSize: `${lastPx}px`,
+            ...(isSite ? { lineHeight: siteLineHeight } : undefined),
+          }}
           className={`font-display uppercase leading-tight tracking-tight ${
             isPrimary
               ? 'font-extrabold text-slate-950'
@@ -93,7 +98,10 @@ const PersonRow: React.FC<PersonRowProps> = ({
         </span>
         {person.firstName.trim() && (
           <span
-            style={{ fontSize: `${firstPx}px` }}
+            style={{
+              fontSize: `${firstPx}px`,
+              ...(isSite ? { lineHeight: siteLineHeight } : undefined),
+            }}
             className={`leading-tight ${
               isPrimary
                 ? 'font-semibold text-slate-900'
@@ -109,7 +117,7 @@ const PersonRow: React.FC<PersonRowProps> = ({
           <span
             style={
               isSite
-                ? { fontSize: `${Math.max(7, lastPx - 2)}px`, lineHeight: 1.18 }
+                ? { fontSize: `${Math.max(7, lastPx - 2)}px`, lineHeight: siteLineHeight }
                 : undefined
             }
             className={`font-medium truncate min-w-0 ${
@@ -121,7 +129,10 @@ const PersonRow: React.FC<PersonRowProps> = ({
         )}
       </div>
       <span
-        style={{ fontSize: `${numPx}px` }}
+        style={{
+          fontSize: `${numPx}px`,
+          ...(isSite ? { lineHeight: siteLineHeight } : undefined),
+        }}
         className={`font-mono-num leading-tight shrink-0 whitespace-nowrap ${
           numColorMap[accentColor]
         } ${
@@ -158,109 +169,143 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
   const companyLogoSizePx = settings.companyLogoSizePx ?? 54;
   const pictogramSizePx = settings.pictogramSizePx ?? 44;
   const roleBadgeSizePx = settings.roleBadgeSizePx ?? 24;
+  const siteRowSpacingPx = Math.min(6, Math.max(0, settings.siteRowSpacingPx ?? 1));
+  const siteLineHeight = Number((1.05 + siteRowSpacingPx * 0.04).toFixed(2));
   const isSstAllInZone = Boolean(activeZone?.sstAllInZone);
 
   const sstAllListContainerRef = useRef<HTMLDivElement>(null);
   const siteListContainerRef = useRef<HTMLDivElement>(null);
   const epiSiteListContainerRef = useRef<HTMLDivElement>(null);
+
   const [sstPrimaryScale, setSstPrimaryScale] = useState(1);
   const [sstSiteFit, setSstSiteFit] = useState<{ scale: number; padY: number }>({
     scale: 1,
-    padY: Math.round(2.5 * zoneScale * 10) / 10,
+    padY: siteRowSpacingPx,
   });
   const [epiSiteFit, setEpiSiteFit] = useState<{ scale: number; padY: number }>({
     scale: 1,
-    padY: Math.round(2.5 * zoneScale * 10) / 10,
+    padY: siteRowSpacingPx,
   });
 
+  const sstAllMeasureRef = useRef({ key: '', passes: 0 });
+  const sstSiteMeasureRef = useRef({ key: '', passes: 0 });
+  const epiSiteMeasureRef = useRef({ key: '', passes: 0 });
+
   useLayoutEffect(() => {
-    const computePrimaryScale = (
+    const measurePrimaryFit = (
       container: HTMLDivElement | null,
       count: number,
-      setter: React.Dispatch<React.SetStateAction<number>>
+      currentScale: number,
+      setter: React.Dispatch<React.SetStateAction<number>>,
+      tracker: React.MutableRefObject<{ key: string; passes: number }>
     ) => {
       if (!container || count === 0) {
-        setter((prev) => (prev === 1 ? prev : 1));
+        if (currentScale !== 1) setter(1);
         return;
       }
-      const availableHeight = container.clientHeight;
-      if (availableHeight <= 0) return;
+      const available = container.clientHeight;
+      if (available <= 0) return;
 
-      const naturalLastPx = Math.round(12.5 * zoneScale * 10) / 10;
-      const naturalPadY = Math.round(4.5 * zoneScale * 10) / 10;
-      const naturalRowHeight = naturalLastPx * 1.25 + naturalPadY * 2 + 1;
-      const totalNatural = count * naturalRowHeight;
-
-      const nextScale =
-        totalNatural <= availableHeight
-          ? 1
-          : Math.max(0.45, Math.floor((availableHeight / totalNatural) * 100) / 100);
-
-      setter((prev) => (prev === nextScale ? prev : nextScale));
-    };
-
-    const computeSiteFit = (
-      container: HTMLDivElement | null,
-      count: number,
-      setter: React.Dispatch<React.SetStateAction<{ scale: number; padY: number }>>
-    ) => {
-      const defaultPadY = Math.round(2.5 * zoneScale * 10) / 10;
-      if (!container || count === 0) {
-        setter((prev) =>
-          prev.scale === 1 && prev.padY === defaultPadY
-            ? prev
-            : { scale: 1, padY: defaultPadY }
-        );
-        return;
-      }
-      const availableHeight = container.clientHeight;
-      if (availableHeight <= 0) return;
-
-      const naturalLastPx = Math.round(12.5 * zoneScale * 10) / 10;
-      const textHeight = naturalLastPx * 1.25;
-      const borderPerRow = count > 1 ? (count - 1) / count : 0;
-      const naturalRowHeight = textHeight + defaultPadY * 2 + borderPerRow;
-
-      let nextScale = 1;
-      let nextPadY = defaultPadY;
-
-      if (count * naturalRowHeight > availableHeight) {
-        const minPadY = 0.5;
-        const maxPadAllowed = (availableHeight / count - textHeight - borderPerRow) / 2;
-        if (maxPadAllowed >= minPadY) {
-          nextPadY = Math.max(minPadY, Math.floor(maxPadAllowed * 10) / 10);
-          nextScale = 1;
-        } else {
-          nextPadY = minPadY;
-          const minFullFontRow = textHeight + minPadY * 2 + borderPerRow;
-          nextScale = Math.max(
-            0.45,
-            Math.floor((availableHeight / (count * minFullFontRow)) * 100) / 100
-          );
+      const key = `${count}|${zoneScale}|${headerHeight}|${pictogramSizePx}|${available}`;
+      if (tracker.current.key !== key) {
+        tracker.current = { key, passes: 0 };
+        if (currentScale !== 1) {
+          setter(1);
+          return;
         }
       }
 
-      setter((prev) =>
-        prev.scale === nextScale && prev.padY === nextPadY
-          ? prev
-          : { scale: nextScale, padY: nextPadY }
-      );
+      const needed = container.scrollHeight;
+      if (needed > available && currentScale > 0.45 && tracker.current.passes < 6) {
+        tracker.current.passes += 1;
+        const ratio = (available / needed) * currentScale * 0.985;
+        let nextScale = Math.max(0.45, Math.floor(ratio * 100) / 100);
+        if (nextScale >= currentScale) {
+          nextScale = Math.max(0.45, Number((currentScale - 0.02).toFixed(2)));
+        }
+        if (nextScale !== currentScale) {
+          setter(nextScale);
+        }
+      }
     };
 
-    const updateAll = () => {
-      computePrimaryScale(
+    const measureSiteFit = (
+      container: HTMLDivElement | null,
+      count: number,
+      currentFit: { scale: number; padY: number },
+      setter: React.Dispatch<React.SetStateAction<{ scale: number; padY: number }>>,
+      tracker: React.MutableRefObject<{ key: string; passes: number }>
+    ) => {
+      if (!container || count === 0) {
+        if (currentFit.scale !== 1 || currentFit.padY !== siteRowSpacingPx) {
+          setter({ scale: 1, padY: siteRowSpacingPx });
+        }
+        return;
+      }
+      const available = container.clientHeight;
+      if (available <= 0) return;
+
+      const key = `${count}|${zoneScale}|${headerHeight}|${pictogramSizePx}|${siteRowSpacingPx}|${available}`;
+      if (tracker.current.key !== key) {
+        tracker.current = { key, passes: 0 };
+        if (currentFit.scale !== 1 || currentFit.padY !== siteRowSpacingPx) {
+          setter({ scale: 1, padY: siteRowSpacingPx });
+          return;
+        }
+      }
+
+      const needed = container.scrollHeight;
+      if (needed > available && tracker.current.passes < 8) {
+        tracker.current.passes += 1;
+        // D'abord tenter de réduire l'espacement vertical avant de diminuer la taille de police
+        if (currentFit.scale === 1 && currentFit.padY > 0) {
+          const excess = needed - available;
+          const padReduction = Math.ceil((excess / (count * 2)) * 2) / 2;
+          const nextPadY = Math.max(0, Number((currentFit.padY - Math.max(0.5, padReduction)).toFixed(1)));
+          setter({ scale: 1, padY: nextPadY });
+          return;
+        }
+        if (currentFit.scale > 0.45) {
+          const ratio = (available / needed) * currentFit.scale * 0.985;
+          let nextScale = Math.max(0.45, Math.floor(ratio * 100) / 100);
+          if (nextScale >= currentFit.scale) {
+            nextScale = Math.max(0.45, Number((currentFit.scale - 0.02).toFixed(2)));
+          }
+          if (nextScale !== currentFit.scale) {
+            setter({ scale: nextScale, padY: currentFit.padY });
+          }
+        }
+      }
+    };
+
+    const runAll = () => {
+      measurePrimaryFit(
         isSstAllInZone ? sstAllListContainerRef.current : null,
         isSstAllInZone ? columns.sstZone.length : 0,
-        setSstPrimaryScale
+        sstPrimaryScale,
+        setSstPrimaryScale,
+        sstAllMeasureRef
       );
-      computeSiteFit(siteListContainerRef.current, columns.sstSite.length, setSstSiteFit);
-      computeSiteFit(epiSiteListContainerRef.current, columns.epiSite.length, setEpiSiteFit);
+      measureSiteFit(
+        siteListContainerRef.current,
+        columns.sstSite.length,
+        sstSiteFit,
+        setSstSiteFit,
+        sstSiteMeasureRef
+      );
+      measureSiteFit(
+        epiSiteListContainerRef.current,
+        columns.epiSite.length,
+        epiSiteFit,
+        setEpiSiteFit,
+        epiSiteMeasureRef
+      );
     };
 
-    updateAll();
+    runAll();
 
     if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(updateAll);
+    const observer = new ResizeObserver(runAll);
     if (sstAllListContainerRef.current) observer.observe(sstAllListContainerRef.current);
     if (siteListContainerRef.current) observer.observe(siteListContainerRef.current);
     if (epiSiteListContainerRef.current) observer.observe(epiSiteListContainerRef.current);
@@ -276,6 +321,10 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
     zoneScale,
     headerHeight,
     pictogramSizePx,
+    siteRowSpacingPx,
+    sstPrimaryScale,
+    sstSiteFit,
+    epiSiteFit,
   ]);
 
   const headerColMinHeight = Math.max(104, pictogramSizePx + 20);
@@ -414,10 +463,10 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
 
             {/* Bloc 3 : SITE — Plus grande transparence */}
             {!isSstAllInZone && (
-              <div className="px-3 py-1.5 flex-1 min-h-0 flex flex-col overflow-hidden">
+              <div className="px-3 pt-1 pb-1.5 flex-1 min-h-0 flex flex-col overflow-hidden">
                 <div
                   style={{ fontSize: `${zoneBannerFontSize}px` }}
-                  className="text-slate-400 font-display font-extrabold uppercase tracking-wider text-center leading-tight py-0.5 mb-1 shrink-0"
+                  className="text-slate-400 font-display font-extrabold uppercase tracking-wider text-center leading-tight py-0.5 mb-0.5 shrink-0"
                 >
                   SITE
                 </div>
@@ -436,6 +485,7 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                           zoneScale={zoneScale}
                           primaryScale={sstSiteFit.scale}
                           customPadY={sstSiteFit.padY}
+                          siteLineHeight={siteLineHeight}
                         />
                       ))}
                     </div>
@@ -546,8 +596,8 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
 
             {/* Bloc 3 : SITE (personnes choisies) — Plus grande transparence */}
             {columns.epiSite.length > 0 && (
-              <div className="px-3 py-1.5 flex-1 min-h-0 flex flex-col overflow-hidden">
-                <div className="relative flex items-center justify-center py-0.5 mb-1 shrink-0">
+              <div className="px-3 pt-1 pb-1.5 flex-1 min-h-0 flex flex-col overflow-hidden">
+                <div className="relative flex items-center justify-center py-0.5 mb-0.5 shrink-0">
                   <div
                     style={{ fontSize: `${zoneBannerFontSize}px` }}
                     className="text-slate-400 font-display font-extrabold uppercase tracking-wider text-center leading-tight"
@@ -578,6 +628,7 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                         zoneScale={zoneScale}
                         primaryScale={epiSiteFit.scale}
                         customPadY={epiSiteFit.padY}
+                        siteLineHeight={siteLineHeight}
                       />
                     ))}
                   </div>

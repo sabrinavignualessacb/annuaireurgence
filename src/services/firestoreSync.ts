@@ -96,6 +96,7 @@ function buildSitePayload(
     autoUpdateDate: Boolean(data.settings.autoUpdateDate),
     headerHeightPx: Math.min(140, Math.max(48, Number(data.settings.headerHeightPx || 68))),
     zoneScale: Math.min(1.6, Math.max(0.95, Number(data.settings.zoneScale || 1.15))),
+    siteRowSpacingPx: Math.min(6, Math.max(0, Number(data.settings.siteRowSpacingPx ?? 1))),
     emergencyBoxShape: validShape,
     activeZoneId: (data.activeZoneId || '').slice(0, 128),
     updatedAt: serverTimestamp(),
@@ -472,6 +473,8 @@ export function subscribeToSiteData(
           autoUpdateDate: Boolean(d.autoUpdateDate),
           headerHeightPx: Number(d.headerHeightPx || 68),
           zoneScale: Number(d.zoneScale || 1.15),
+          siteRowSpacingPx:
+            typeof d.siteRowSpacingPx === 'number' ? Number(d.siteRowSpacingPx) : 1,
           emergencyBoxShape: (['pills', 'stacked', 'rounded', 'chamfer'].includes(
             String(d.emergencyBoxShape)
           )
@@ -680,6 +683,7 @@ export async function updateSiteSettingsInFirestore(
       autoUpdateDate: Boolean(settings.autoUpdateDate),
       headerHeightPx: Math.min(140, Math.max(48, Number(settings.headerHeightPx || 68))),
       zoneScale: Math.min(1.6, Math.max(0.95, Number(settings.zoneScale || 1.15))),
+      siteRowSpacingPx: Math.min(6, Math.max(0, Number(settings.siteRowSpacingPx ?? 1))),
       emergencyBoxShape: settings.emergencyBoxShape || 'pills',
       activeZoneId: (activeZoneId || '').slice(0, 128),
       updatedAt: serverTimestamp(),

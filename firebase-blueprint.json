@@ -89,6 +89,10 @@
           "type": "number",
           "description": "Facteur d'agrandissement de la zone active (0.95 à 1.6)."
         },
+        "siteRowSpacingPx": {
+          "type": "number",
+          "description": "Espacement vertical (interligne) des listes SITE en pixels (0 à 6)."
+        },
         "emergencyBoxShape": {
           "type": "string",
           "enum": ["pills", "stacked", "rounded", "chamfer"],

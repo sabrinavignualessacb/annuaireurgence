@@ -167,6 +167,7 @@ service cloud.firestore {
           'autoUpdateDate',
           'headerHeightPx',
           'zoneScale',
+          'siteRowSpacingPx',
           'emergencyBoxShape',
           'activeZoneId',
           'createdAt',
@@ -190,6 +191,7 @@ service cloud.firestore {
         && data.autoUpdateDate is bool
         && data.headerHeightPx is number && data.headerHeightPx >= 48 && data.headerHeightPx <= 140
         && data.zoneScale is number && data.zoneScale >= 0.95 && data.zoneScale <= 1.6
+        && (!('siteRowSpacingPx' in data) || (data.siteRowSpacingPx is number && data.siteRowSpacingPx >= 0 && data.siteRowSpacingPx <= 6))
         && data.emergencyBoxShape is string && data.emergencyBoxShape in ['pills', 'stacked', 'rounded', 'chamfer']
         && data.activeZoneId is string && data.activeZoneId.size() <= 128
         && data.createdAt is timestamp
@@ -347,6 +349,7 @@ service cloud.firestore {
             'autoUpdateDate',
             'headerHeightPx',
             'zoneScale',
+            'siteRowSpacingPx',
             'emergencyBoxShape',
             'activeZoneId',
             'updatedAt'

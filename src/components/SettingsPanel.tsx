@@ -271,7 +271,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => onUpdateSettings({ headerHeightPx: 68, zoneScale: 1.15 })}
+            onClick={() =>
+              onUpdateSettings({ headerHeightPx: 68, zoneScale: 1.15, siteRowSpacingPx: 1 })
+            }
             className="self-start sm:self-auto px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
           >
             Valeurs par défaut
@@ -372,6 +374,59 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   {preset.label}
                 </button>
               ))}
+            </div>
+          </div>
+
+          {/* Réglage de l'interligne des listes SITE (SST & EPI) */}
+          <div className="md:col-span-2 space-y-2.5 p-4 rounded-lg bg-slate-50 border border-slate-200">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="site-spacing-range"
+                className="text-xs font-semibold text-slate-800"
+              >
+                Interligne des listes « SITE » (S.S.T &amp; E.P.I)
+              </label>
+              <span className="font-mono-num text-xs font-bold text-slate-900">
+                {settings.siteRowSpacingPx ?? 1} px
+              </span>
+            </div>
+            <input
+              id="site-spacing-range"
+              type="range"
+              min={0}
+              max={4}
+              step={0.5}
+              value={settings.siteRowSpacingPx ?? 1}
+              onChange={(e) =>
+                onUpdateSettings({ siteRowSpacingPx: Number(e.target.value) })
+              }
+              className="w-full accent-slate-900 cursor-pointer"
+            />
+            <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
+                {[
+                  { label: 'Très serré (0 px)', val: 0 },
+                  { label: 'Compact (1 px)', val: 1 },
+                  { label: 'Standard (2 px)', val: 2 },
+                  { label: 'Aéré (3 px)', val: 3 },
+                ].map((preset) => (
+                  <button
+                    key={preset.val}
+                    type="button"
+                    onClick={() => onUpdateSettings({ siteRowSpacingPx: preset.val })}
+                    className={`px-2.5 py-1 text-[11px] font-medium rounded border transition-colors cursor-pointer ${
+                      Math.abs((settings.siteRowSpacingPx ?? 1) - preset.val) < 0.01
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[11px] text-slate-500">
+                Réduisez l&apos;interligne pour garder la même taille de police dans SITE sans couper le bas de liste.
+              </span>
             </div>
           </div>
         </div>
@@ -531,7 +586,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 htmlFor="pictogram-size-range"
                 className="text-xs font-semibold text-slate-800"
               >
-                Grosseur des logos SST / EPI / Évacuation
+                Grosseur des logos d&apos;en-tête (SST / EPI / Évacuation)
               </label>
               <span className="font-mono-num text-xs font-bold text-slate-900">
                 {settings.pictogramSizePx ?? 44} px
@@ -541,7 +596,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               id="pictogram-size-range"
               type="range"
               min={30}
-              max={84}
+              max={96}
               step={2}
               value={settings.pictogramSizePx ?? 44}
               onChange={(e) =>
@@ -549,6 +604,27 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               }
               className="w-full accent-slate-900 cursor-pointer"
             />
+            <div className="flex items-center gap-2 pt-0.5 flex-wrap">
+              {[
+                { label: 'Standard (44 px)', val: 44 },
+                { label: 'Grand (64 px)', val: 64 },
+                { label: 'Très grand (80 px)', val: 80 },
+                { label: 'Max (92 px)', val: 92 },
+              ].map((preset) => (
+                <button
+                  key={preset.val}
+                  type="button"
+                  onClick={() => onUpdateSettings({ pictogramSizePx: preset.val })}
+                  className={`px-2 py-1 text-[11px] font-medium rounded border transition-colors cursor-pointer font-mono-num ${
+                    (settings.pictogramSizePx ?? 44) === preset.val
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="space-y-2 p-4 rounded-lg bg-slate-50 border border-slate-200">

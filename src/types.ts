@@ -32,13 +32,14 @@ export interface PosterSettings {
   evacuationLogoDataUrl: string | null;
   serreFileLogoDataUrl: string | null;
   guideLogoDataUrl: string | null;
-  pictogramSizePx: number; // Taille des logos SST / EPI / Évacuation (30 à 84 px)
+  pictogramSizePx: number; // Taille des logos SST / EPI / Évacuation (30 à 96 px)
   roleBadgeSizePx: number; // Taille des logos Serre-file / Guide (20 à 44 px)
   companyName: string;
   lastUpdatedDate: string; // DD/MM/YYYY
   autoUpdateDate: boolean;
   headerHeightPx: number; // Hauteur du bandeau rouge Annuaire d'urgence
   zoneScale: number; // Facteur d'agrandissement de la zone active (1.0 à 1.55)
+  siteRowSpacingPx: number; // Interligne / espacement vertical des listes SITE (0 à 4 px)
   emergencyBoxShape: EmergencyBoxShape;
 }
 
