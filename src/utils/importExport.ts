@@ -194,6 +194,20 @@ export function validateAndParseJsonImport(rawText: string): AppData {
         parsed.settings.zoneScale <= 1.6
           ? parsed.settings.zoneScale
           : 1.15,
+      zoneRowSpacingPx:
+        parsed.settings &&
+        typeof parsed.settings.zoneRowSpacingPx === 'number' &&
+        parsed.settings.zoneRowSpacingPx >= 0 &&
+        parsed.settings.zoneRowSpacingPx <= 8
+          ? parsed.settings.zoneRowSpacingPx
+          : 4,
+      nearbyRowSpacingPx:
+        parsed.settings &&
+        typeof parsed.settings.nearbyRowSpacingPx === 'number' &&
+        parsed.settings.nearbyRowSpacingPx >= 0 &&
+        parsed.settings.nearbyRowSpacingPx <= 6
+          ? parsed.settings.nearbyRowSpacingPx
+          : 3,
       siteRowSpacingPx:
         parsed.settings &&
         typeof parsed.settings.siteRowSpacingPx === 'number' &&
@@ -201,6 +215,10 @@ export function validateAndParseJsonImport(rawText: string): AppData {
         parsed.settings.siteRowSpacingPx <= 6
           ? parsed.settings.siteRowSpacingPx
           : 1,
+      uniformFontSize:
+        parsed.settings && typeof parsed.settings.uniformFontSize === 'boolean'
+          ? parsed.settings.uniformFontSize
+          : true,
       emergencyBoxShape:
         parsed.settings &&
         ['pills', 'stacked', 'rounded', 'chamfer'].includes(

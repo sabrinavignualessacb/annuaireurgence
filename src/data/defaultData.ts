@@ -206,7 +206,10 @@ export function createDefaultAppData(): AppData {
       autoUpdateDate: true,
       headerHeightPx: 68,
       zoneScale: 1.15,
+      zoneRowSpacingPx: 4,
+      nearbyRowSpacingPx: 3,
       siteRowSpacingPx: 1,
+      uniformFontSize: true,
       emergencyBoxShape: 'pills',
     },
   };

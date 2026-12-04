@@ -39,7 +39,10 @@ export interface PosterSettings {
   autoUpdateDate: boolean;
   headerHeightPx: number; // Hauteur du bandeau rouge Annuaire d'urgence
   zoneScale: number; // Facteur d'agrandissement de la zone active (1.0 à 1.55)
-  siteRowSpacingPx: number; // Interligne / espacement vertical des listes SITE (0 à 4 px)
+  zoneRowSpacingPx: number; // Interligne / espacement vertical « Dans la zone » (0 à 8 px)
+  nearbyRowSpacingPx: number; // Interligne / espacement vertical « Proche de la zone » (0 à 6 px)
+  siteRowSpacingPx: number; // Interligne / espacement vertical des listes « Site » (0 à 6 px)
+  uniformFontSize: boolean; // Conserver la même taille de police sur l'intégralité de l'annuaire
   emergencyBoxShape: EmergencyBoxShape;
 }
 

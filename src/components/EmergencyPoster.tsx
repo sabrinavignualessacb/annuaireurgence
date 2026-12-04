@@ -26,9 +26,8 @@ interface PersonRowProps {
   accentColor: 'green' | 'red' | 'orange' | 'yellow';
   tier?: PriorityTier;
   zoneScale?: number;
-  primaryScale?: number;
+  rowScale?: number;
   customPadY?: number;
-  siteLineHeight?: number;
 }
 
 const PersonRow: React.FC<PersonRowProps> = ({
@@ -37,9 +36,8 @@ const PersonRow: React.FC<PersonRowProps> = ({
   accentColor,
   tier = 'primary',
   zoneScale = 1.15,
-  primaryScale = 1,
+  rowScale = 1,
   customPadY,
-  siteLineHeight = 1.1,
 }) => {
   const numColorMap = {
     green: 'text-[#006B39]',
@@ -52,7 +50,7 @@ const PersonRow: React.FC<PersonRowProps> = ({
   const isNearby = tier === 'nearby';
   const isSite = tier === 'site';
 
-  const effectiveScale = zoneScale * (isNearby ? 1 : primaryScale);
+  const effectiveScale = zoneScale * rowScale;
   const lastPx = Math.round(12.5 * effectiveScale * 10) / 10;
   const firstPx = Math.round(12 * effectiveScale * 10) / 10;
   const numPx = Math.round(12.5 * effectiveScale * 10) / 10;
@@ -60,10 +58,11 @@ const PersonRow: React.FC<PersonRowProps> = ({
     customPadY !== undefined
       ? customPadY
       : isPrimary
-      ? Math.round(4.5 * effectiveScale * 10) / 10
+      ? 4
       : isNearby
-      ? Math.round(3 * zoneScale * 10) / 10
-      : Math.round(1 * effectiveScale * 10) / 10;
+      ? 3
+      : 1;
+  const rowLineHeight = Number((1.05 + Math.min(6, Math.max(0, padY)) * 0.04).toFixed(2));
 
   return (
     <div
@@ -84,9 +83,9 @@ const PersonRow: React.FC<PersonRowProps> = ({
         <span
           style={{
             fontSize: `${lastPx}px`,
-            ...(isSite ? { lineHeight: siteLineHeight } : undefined),
+            lineHeight: rowLineHeight,
           }}
-          className={`font-display uppercase leading-tight tracking-tight ${
+          className={`font-display uppercase tracking-tight ${
             isPrimary
               ? 'font-extrabold text-slate-950'
               : isNearby
@@ -100,9 +99,9 @@ const PersonRow: React.FC<PersonRowProps> = ({
           <span
             style={{
               fontSize: `${firstPx}px`,
-              ...(isSite ? { lineHeight: siteLineHeight } : undefined),
+              lineHeight: rowLineHeight,
             }}
-            className={`leading-tight ${
+            className={`${
               isPrimary
                 ? 'font-semibold text-slate-900'
                 : isNearby
@@ -115,13 +114,12 @@ const PersonRow: React.FC<PersonRowProps> = ({
         )}
         {zoneLabel && (
           <span
-            style={
-              isSite
-                ? { fontSize: `${Math.max(7, lastPx - 2)}px`, lineHeight: siteLineHeight }
-                : undefined
-            }
+            style={{
+              fontSize: isSite ? `${Math.max(7, lastPx - 2)}px` : '9px',
+              lineHeight: rowLineHeight,
+            }}
             className={`font-medium truncate min-w-0 ${
-              isSite ? 'text-slate-400' : 'text-[9px] text-slate-500'
+              isSite ? 'text-slate-400' : 'text-slate-500'
             }`}
           >
             ({zoneLabel})
@@ -131,9 +129,9 @@ const PersonRow: React.FC<PersonRowProps> = ({
       <span
         style={{
           fontSize: `${numPx}px`,
-          ...(isSite ? { lineHeight: siteLineHeight } : undefined),
+          lineHeight: rowLineHeight,
         }}
-        className={`font-mono-num leading-tight shrink-0 whitespace-nowrap ${
+        className={`font-mono-num shrink-0 whitespace-nowrap ${
           numColorMap[accentColor]
         } ${
           isPrimary
@@ -169,164 +167,224 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
   const companyLogoSizePx = settings.companyLogoSizePx ?? 54;
   const pictogramSizePx = settings.pictogramSizePx ?? 44;
   const roleBadgeSizePx = settings.roleBadgeSizePx ?? 24;
+  const zoneRowSpacingPx = Math.min(8, Math.max(0, settings.zoneRowSpacingPx ?? 4));
+  const nearbyRowSpacingPx = Math.min(6, Math.max(0, settings.nearbyRowSpacingPx ?? 3));
   const siteRowSpacingPx = Math.min(6, Math.max(0, settings.siteRowSpacingPx ?? 1));
-  const siteLineHeight = Number((1.05 + siteRowSpacingPx * 0.04).toFixed(2));
+  const uniformFontSize = settings.uniformFontSize ?? true;
   const isSstAllInZone = Boolean(activeZone?.sstAllInZone);
 
   const sstAllListContainerRef = useRef<HTMLDivElement>(null);
   const siteListContainerRef = useRef<HTMLDivElement>(null);
   const epiSiteListContainerRef = useRef<HTMLDivElement>(null);
+  const serreFileListContainerRef = useRef<HTMLDivElement>(null);
+  const guideListContainerRef = useRef<HTMLDivElement>(null);
 
-  const [sstPrimaryScale, setSstPrimaryScale] = useState(1);
-  const [sstSiteFit, setSstSiteFit] = useState<{ scale: number; padY: number }>({
-    scale: 1,
-    padY: siteRowSpacingPx,
+  const [fitState, setFitState] = useState({
+    uniformScale: 1,
+    sstAllScale: 1,
+    sstSiteScale: 1,
+    sstSitePadY: siteRowSpacingPx,
+    epiSiteScale: 1,
+    epiSitePadY: siteRowSpacingPx,
   });
-  const [epiSiteFit, setEpiSiteFit] = useState<{ scale: number; padY: number }>({
-    scale: 1,
-    padY: siteRowSpacingPx,
-  });
 
-  const sstAllMeasureRef = useRef({ key: '', passes: 0 });
-  const sstSiteMeasureRef = useRef({ key: '', passes: 0 });
-  const epiSiteMeasureRef = useRef({ key: '', passes: 0 });
+  const fitTrackerRef = useRef({ key: '', passes: 0 });
 
-  useLayoutEffect(() => {
-    const measurePrimaryFit = (
-      container: HTMLDivElement | null,
-      count: number,
-      currentScale: number,
-      setter: React.Dispatch<React.SetStateAction<number>>,
-      tracker: React.MutableRefObject<{ key: string; passes: number }>
-    ) => {
-      if (!container || count === 0) {
-        if (currentScale !== 1) setter(1);
-        return;
-      }
-      const available = container.clientHeight;
-      if (available <= 0) return;
-
-      const key = `${count}|${zoneScale}|${headerHeight}|${pictogramSizePx}|${available}`;
-      if (tracker.current.key !== key) {
-        tracker.current = { key, passes: 0 };
-        if (currentScale !== 1) {
-          setter(1);
-          return;
-        }
-      }
-
-      const needed = container.scrollHeight;
-      if (needed > available && currentScale > 0.45 && tracker.current.passes < 6) {
-        tracker.current.passes += 1;
-        const ratio = (available / needed) * currentScale * 0.985;
-        let nextScale = Math.max(0.45, Math.floor(ratio * 100) / 100);
-        if (nextScale >= currentScale) {
-          nextScale = Math.max(0.45, Number((currentScale - 0.02).toFixed(2)));
-        }
-        if (nextScale !== currentScale) {
-          setter(nextScale);
-        }
-      }
-    };
-
-    const measureSiteFit = (
-      container: HTMLDivElement | null,
-      count: number,
-      currentFit: { scale: number; padY: number },
-      setter: React.Dispatch<React.SetStateAction<{ scale: number; padY: number }>>,
-      tracker: React.MutableRefObject<{ key: string; passes: number }>
-    ) => {
-      if (!container || count === 0) {
-        if (currentFit.scale !== 1 || currentFit.padY !== siteRowSpacingPx) {
-          setter({ scale: 1, padY: siteRowSpacingPx });
-        }
-        return;
-      }
-      const available = container.clientHeight;
-      if (available <= 0) return;
-
-      const key = `${count}|${zoneScale}|${headerHeight}|${pictogramSizePx}|${siteRowSpacingPx}|${available}`;
-      if (tracker.current.key !== key) {
-        tracker.current = { key, passes: 0 };
-        if (currentFit.scale !== 1 || currentFit.padY !== siteRowSpacingPx) {
-          setter({ scale: 1, padY: siteRowSpacingPx });
-          return;
-        }
-      }
-
-      const needed = container.scrollHeight;
-      if (needed > available && tracker.current.passes < 8) {
-        tracker.current.passes += 1;
-        // D'abord tenter de réduire l'espacement vertical avant de diminuer la taille de police
-        if (currentFit.scale === 1 && currentFit.padY > 0) {
-          const excess = needed - available;
-          const padReduction = Math.ceil((excess / (count * 2)) * 2) / 2;
-          const nextPadY = Math.max(0, Number((currentFit.padY - Math.max(0.5, padReduction)).toFixed(1)));
-          setter({ scale: 1, padY: nextPadY });
-          return;
-        }
-        if (currentFit.scale > 0.45) {
-          const ratio = (available / needed) * currentFit.scale * 0.985;
-          let nextScale = Math.max(0.45, Math.floor(ratio * 100) / 100);
-          if (nextScale >= currentFit.scale) {
-            nextScale = Math.max(0.45, Number((currentFit.scale - 0.02).toFixed(2)));
-          }
-          if (nextScale !== currentFit.scale) {
-            setter({ scale: nextScale, padY: currentFit.padY });
-          }
-        }
-      }
-    };
-
-    const runAll = () => {
-      measurePrimaryFit(
-        isSstAllInZone ? sstAllListContainerRef.current : null,
-        isSstAllInZone ? columns.sstZone.length : 0,
-        sstPrimaryScale,
-        setSstPrimaryScale,
-        sstAllMeasureRef
-      );
-      measureSiteFit(
-        siteListContainerRef.current,
-        columns.sstSite.length,
-        sstSiteFit,
-        setSstSiteFit,
-        sstSiteMeasureRef
-      );
-      measureSiteFit(
-        epiSiteListContainerRef.current,
-        columns.epiSite.length,
-        epiSiteFit,
-        setEpiSiteFit,
-        epiSiteMeasureRef
-      );
-    };
-
-    runAll();
-
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(runAll);
-    if (sstAllListContainerRef.current) observer.observe(sstAllListContainerRef.current);
-    if (siteListContainerRef.current) observer.observe(siteListContainerRef.current);
-    if (epiSiteListContainerRef.current) observer.observe(epiSiteListContainerRef.current);
-    return () => observer.disconnect();
-  }, [
+  const measureKey = [
+    activeZone?.id ?? '',
     isSstAllInZone,
-    columns.sstSite.length,
     columns.sstZone.length,
     columns.sstNearby.length,
-    columns.epiSite.length,
+    columns.sstSite.length,
     columns.epiZone.length,
     columns.epiNearby.length,
+    columns.epiSite.length,
+    columns.evacSerreFile.length,
+    columns.evacGuide.length,
     zoneScale,
     headerHeight,
     pictogramSizePx,
+    roleBadgeSizePx,
+    zoneRowSpacingPx,
+    nearbyRowSpacingPx,
     siteRowSpacingPx,
-    sstPrimaryScale,
-    sstSiteFit,
-    epiSiteFit,
-  ]);
+    uniformFontSize,
+  ].join('|');
 
+  useLayoutEffect(() => {
+    const evaluateFit = () => {
+      if (fitTrackerRef.current.key !== measureKey) {
+        fitTrackerRef.current = { key: measureKey, passes: 0 };
+        const needsReset =
+          fitState.uniformScale !== 1 ||
+          fitState.sstAllScale !== 1 ||
+          fitState.sstSiteScale !== 1 ||
+          fitState.sstSitePadY !== siteRowSpacingPx ||
+          fitState.epiSiteScale !== 1 ||
+          fitState.epiSitePadY !== siteRowSpacingPx;
+        if (needsReset) {
+          setFitState({
+            uniformScale: 1,
+            sstAllScale: 1,
+            sstSiteScale: 1,
+            sstSitePadY: siteRowSpacingPx,
+            epiSiteScale: 1,
+            epiSitePadY: siteRowSpacingPx,
+          });
+          return;
+        }
+      }
+
+      if (fitTrackerRef.current.passes >= 12) return;
+
+      // 1. D'abord resserrer l'espacement vertical de SITE avant de réduire les polices
+      let nextSstSitePadY = fitState.sstSitePadY;
+      let nextEpiSitePadY = fitState.epiSitePadY;
+      let padChanged = false;
+
+      if (!isSstAllInZone && columns.sstSite.length > 0 && siteListContainerRef.current && nextSstSitePadY > 0) {
+        const el = siteListContainerRef.current;
+        if (el.clientHeight <= 0 || el.scrollHeight > el.clientHeight) {
+          if (el.clientHeight <= 0) {
+            nextSstSitePadY = 0;
+          } else {
+            const excess = el.scrollHeight - el.clientHeight;
+            const step = Math.ceil((excess / (columns.sstSite.length * 2)) * 2) / 2;
+            nextSstSitePadY = Math.max(0, Number((nextSstSitePadY - Math.max(0.5, step)).toFixed(1)));
+          }
+          if (nextSstSitePadY !== fitState.sstSitePadY) padChanged = true;
+        }
+      }
+
+      if (columns.epiSite.length > 0 && epiSiteListContainerRef.current && nextEpiSitePadY > 0) {
+        const el = epiSiteListContainerRef.current;
+        if (el.clientHeight <= 0 || el.scrollHeight > el.clientHeight) {
+          if (el.clientHeight <= 0) {
+            nextEpiSitePadY = 0;
+          } else {
+            const excess = el.scrollHeight - el.clientHeight;
+            const step = Math.ceil((excess / (columns.epiSite.length * 2)) * 2) / 2;
+            nextEpiSitePadY = Math.max(0, Number((nextEpiSitePadY - Math.max(0.5, step)).toFixed(1)));
+          }
+          if (nextEpiSitePadY !== fitState.epiSitePadY) padChanged = true;
+        }
+      }
+
+      if (padChanged) {
+        fitTrackerRef.current.passes += 1;
+        setFitState((prev) => ({
+          ...prev,
+          sstSitePadY: nextSstSitePadY,
+          epiSitePadY: nextEpiSitePadY,
+        }));
+        return;
+      }
+
+      // 2. Ajustement de la taille de police si un bloc déborde encore
+      const computeOverflowRatio = (
+        el: HTMLDivElement | null,
+        count: number
+      ): { overflows: boolean; ratio: number } => {
+        if (!el || count === 0) return { overflows: false, ratio: 1 };
+        const available = el.clientHeight;
+        const needed = el.scrollHeight;
+        if (available <= 0) return { overflows: true, ratio: 0 };
+        if (needed > available) return { overflows: true, ratio: available / needed };
+        return { overflows: false, ratio: 1 };
+      };
+
+      if (uniformFontSize) {
+        const checks = [
+          computeOverflowRatio(isSstAllInZone ? sstAllListContainerRef.current : null, isSstAllInZone ? columns.sstZone.length : 0),
+          computeOverflowRatio(!isSstAllInZone ? siteListContainerRef.current : null, !isSstAllInZone ? columns.sstSite.length : 0),
+          computeOverflowRatio(epiSiteListContainerRef.current, columns.epiSite.length),
+          computeOverflowRatio(serreFileListContainerRef.current, columns.evacSerreFile.length),
+          computeOverflowRatio(guideListContainerRef.current, columns.evacGuide.length),
+        ];
+        const overflowing = checks.filter((c) => c.overflows);
+        if (overflowing.length > 0 && fitState.uniformScale > 0.45) {
+          fitTrackerRef.current.passes += 1;
+          const worstRatio = Math.min(...overflowing.map((c) => c.ratio));
+          let nextUniform = fitState.uniformScale;
+          if (worstRatio <= 0) {
+            nextUniform = Math.max(0.45, Number((fitState.uniformScale - 0.05).toFixed(2)));
+          } else {
+            const rawTarget = Math.max(0.45, Math.floor(worstRatio * fitState.uniformScale * 100) / 100);
+            nextUniform = Math.max(
+              0.45,
+              Math.round(((fitState.uniformScale + rawTarget) / 2) * 100) / 100
+            );
+            if (nextUniform >= fitState.uniformScale) {
+              nextUniform = Math.max(0.45, Number((fitState.uniformScale - 0.02).toFixed(2)));
+            }
+          }
+          if (nextUniform !== fitState.uniformScale) {
+            setFitState((prev) => ({ ...prev, uniformScale: nextUniform }));
+          }
+        }
+      } else {
+        let nextSstAllScale = fitState.sstAllScale;
+        let nextSstSiteScale = fitState.sstSiteScale;
+        let nextEpiSiteScale = fitState.epiSiteScale;
+        let scaleChanged = false;
+
+        const stepIndependent = (
+          check: { overflows: boolean; ratio: number },
+          current: number
+        ): number => {
+          if (!check.overflows || current <= 0.45) return current;
+          if (check.ratio <= 0) return Math.max(0.45, Number((current - 0.05).toFixed(2)));
+          let next = Math.max(0.45, Math.floor(check.ratio * current * 0.985 * 100) / 100);
+          if (next >= current) next = Math.max(0.45, Number((current - 0.02).toFixed(2)));
+          return next;
+        };
+
+        const cAll = computeOverflowRatio(isSstAllInZone ? sstAllListContainerRef.current : null, isSstAllInZone ? columns.sstZone.length : 0);
+        const cSstSite = computeOverflowRatio(!isSstAllInZone ? siteListContainerRef.current : null, !isSstAllInZone ? columns.sstSite.length : 0);
+        const cEpiSite = computeOverflowRatio(epiSiteListContainerRef.current, columns.epiSite.length);
+
+        const sAll = stepIndependent(cAll, fitState.sstAllScale);
+        const sSstSite = stepIndependent(cSstSite, fitState.sstSiteScale);
+        const sEpiSite = stepIndependent(cEpiSite, fitState.epiSiteScale);
+
+        if (sAll !== fitState.sstAllScale) {
+          nextSstAllScale = sAll;
+          scaleChanged = true;
+        }
+        if (sSstSite !== fitState.sstSiteScale) {
+          nextSstSiteScale = sSstSite;
+          scaleChanged = true;
+        }
+        if (sEpiSite !== fitState.epiSiteScale) {
+          nextEpiSiteScale = sEpiSite;
+          scaleChanged = true;
+        }
+
+        if (scaleChanged) {
+          fitTrackerRef.current.passes += 1;
+          setFitState((prev) => ({
+            ...prev,
+            sstAllScale: nextSstAllScale,
+            sstSiteScale: nextSstSiteScale,
+            epiSiteScale: nextEpiSiteScale,
+          }));
+        }
+      }
+    };
+
+    evaluateFit();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(evaluateFit);
+    if (sstAllListContainerRef.current) observer.observe(sstAllListContainerRef.current);
+    if (siteListContainerRef.current) observer.observe(siteListContainerRef.current);
+    if (epiSiteListContainerRef.current) observer.observe(epiSiteListContainerRef.current);
+    if (serreFileListContainerRef.current) observer.observe(serreFileListContainerRef.current);
+    if (guideListContainerRef.current) observer.observe(guideListContainerRef.current);
+    return () => observer.disconnect();
+  }, [measureKey, fitState, isSstAllInZone, columns, siteRowSpacingPx, uniformFontSize]);
+
+  const globalRowScale = uniformFontSize ? fitState.uniformScale : 1;
   const headerColMinHeight = Math.max(104, pictogramSizePx + 20);
 
   return (
@@ -407,7 +465,8 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                           accentColor="green"
                           tier="primary"
                           zoneScale={zoneScale}
-                          primaryScale={sstPrimaryScale}
+                          rowScale={uniformFontSize ? fitState.uniformScale : fitState.sstAllScale}
+                          customPadY={zoneRowSpacingPx}
                         />
                       ))}
                     </div>
@@ -424,6 +483,8 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                       accentColor="green"
                       tier="primary"
                       zoneScale={zoneScale}
+                      rowScale={globalRowScale}
+                      customPadY={zoneRowSpacingPx}
                     />
                   ))}
                 </div>
@@ -451,6 +512,8 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                           accentColor="green"
                           tier="nearby"
                           zoneScale={zoneScale}
+                          rowScale={globalRowScale}
+                          customPadY={nearbyRowSpacingPx}
                         />
                       ))}
                     </div>
@@ -483,9 +546,8 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                           accentColor="green"
                           tier="site"
                           zoneScale={zoneScale}
-                          primaryScale={sstSiteFit.scale}
-                          customPadY={sstSiteFit.padY}
-                          siteLineHeight={siteLineHeight}
+                          rowScale={uniformFontSize ? fitState.uniformScale : fitState.sstSiteScale}
+                          customPadY={fitState.sstSitePadY}
                         />
                       ))}
                     </div>
@@ -541,6 +603,8 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                       accentColor="red"
                       tier="primary"
                       zoneScale={zoneScale}
+                      rowScale={globalRowScale}
+                      customPadY={zoneRowSpacingPx}
                     />
                   ))}
                 </div>
@@ -573,6 +637,8 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                         accentColor="red"
                         tier="nearby"
                         zoneScale={zoneScale}
+                        rowScale={globalRowScale}
+                        customPadY={nearbyRowSpacingPx}
                       />
                     ))}
                   </div>
@@ -626,9 +692,8 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                         accentColor="red"
                         tier="site"
                         zoneScale={zoneScale}
-                        primaryScale={epiSiteFit.scale}
-                        customPadY={epiSiteFit.padY}
-                        siteLineHeight={siteLineHeight}
+                        rowScale={uniformFontSize ? fitState.uniformScale : fitState.epiSiteScale}
+                        customPadY={fitState.epiSitePadY}
                       />
                     ))}
                   </div>
@@ -673,7 +738,10 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
             </div>
 
             {/* Sous-bloc SERRE-FILE (Couleur ORANGE) */}
-            <div className="flex-1 min-h-0 overflow-hidden rounded-md border-[1.5px] border-[#EA580C] bg-[#FFF7ED]/70 px-2.5 py-2">
+            <div
+              ref={serreFileListContainerRef}
+              className="flex-1 min-h-0 overflow-hidden rounded-md border-[1.5px] border-[#EA580C] bg-[#FFF7ED]/70 px-2.5 py-2"
+            >
               <div className="flex items-center gap-2 pb-1.5 mb-1.5 border-b border-[#EA580C]/40">
                 <RoleLetterBadge
                   letter="S"
@@ -693,6 +761,8 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                       accentColor="orange"
                       tier="primary"
                       zoneScale={zoneScale}
+                      rowScale={globalRowScale}
+                      customPadY={zoneRowSpacingPx}
                     />
                   ))}
                 </div>
@@ -702,7 +772,10 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
             </div>
 
             {/* Sous-bloc GUIDE D'ÉVACUATION (Couleur JAUNE) */}
-            <div className="flex-1 min-h-0 overflow-hidden rounded-md border-[1.5px] border-[#CA8A04] bg-[#FEFCE8]/85 px-2.5 py-2">
+            <div
+              ref={guideListContainerRef}
+              className="flex-1 min-h-0 overflow-hidden rounded-md border-[1.5px] border-[#CA8A04] bg-[#FEFCE8]/85 px-2.5 py-2"
+            >
               <div className="flex items-center gap-2 pb-1.5 mb-1.5 border-b border-[#CA8A04]/45">
                 <RoleLetterBadge
                   letter="G"
@@ -722,6 +795,8 @@ export const EmergencyPoster: React.FC<EmergencyPosterProps> = ({
                       accentColor="yellow"
                       tier="primary"
                       zoneScale={zoneScale}
+                      rowScale={globalRowScale}
+                      customPadY={zoneRowSpacingPx}
                     />
                   ))}
                 </div>

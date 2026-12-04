@@ -167,7 +167,10 @@ service cloud.firestore {
           'autoUpdateDate',
           'headerHeightPx',
           'zoneScale',
+          'zoneRowSpacingPx',
+          'nearbyRowSpacingPx',
           'siteRowSpacingPx',
+          'uniformFontSize',
           'emergencyBoxShape',
           'activeZoneId',
           'createdAt',
@@ -191,7 +194,10 @@ service cloud.firestore {
         && data.autoUpdateDate is bool
         && data.headerHeightPx is number && data.headerHeightPx >= 48 && data.headerHeightPx <= 140
         && data.zoneScale is number && data.zoneScale >= 0.95 && data.zoneScale <= 1.6
+        && (!('zoneRowSpacingPx' in data) || (data.zoneRowSpacingPx is number && data.zoneRowSpacingPx >= 0 && data.zoneRowSpacingPx <= 8))
+        && (!('nearbyRowSpacingPx' in data) || (data.nearbyRowSpacingPx is number && data.nearbyRowSpacingPx >= 0 && data.nearbyRowSpacingPx <= 6))
         && (!('siteRowSpacingPx' in data) || (data.siteRowSpacingPx is number && data.siteRowSpacingPx >= 0 && data.siteRowSpacingPx <= 6))
+        && (!('uniformFontSize' in data) || data.uniformFontSize is bool)
         && data.emergencyBoxShape is string && data.emergencyBoxShape in ['pills', 'stacked', 'rounded', 'chamfer']
         && data.activeZoneId is string && data.activeZoneId.size() <= 128
         && data.createdAt is timestamp
@@ -349,7 +355,10 @@ service cloud.firestore {
             'autoUpdateDate',
             'headerHeightPx',
             'zoneScale',
+            'zoneRowSpacingPx',
+            'nearbyRowSpacingPx',
             'siteRowSpacingPx',
+            'uniformFontSize',
             'emergencyBoxShape',
             'activeZoneId',
             'updatedAt'

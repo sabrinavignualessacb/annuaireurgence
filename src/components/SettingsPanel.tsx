@@ -272,7 +272,14 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           <button
             type="button"
             onClick={() =>
-              onUpdateSettings({ headerHeightPx: 68, zoneScale: 1.15, siteRowSpacingPx: 1 })
+              onUpdateSettings({
+                headerHeightPx: 68,
+                zoneScale: 1.15,
+                zoneRowSpacingPx: 4,
+                nearbyRowSpacingPx: 3,
+                siteRowSpacingPx: 1,
+                uniformFontSize: true,
+              })
             }
             className="self-start sm:self-auto px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
           >
@@ -377,57 +384,200 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             </div>
           </div>
 
-          {/* Réglage de l'interligne des listes SITE (SST & EPI) */}
-          <div className="md:col-span-2 space-y-2.5 p-4 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor="site-spacing-range"
-                className="text-xs font-semibold text-slate-800"
-              >
-                Interligne des listes « SITE » (S.S.T &amp; E.P.I)
-              </label>
-              <span className="font-mono-num text-xs font-bold text-slate-900">
-                {settings.siteRowSpacingPx ?? 1} px
-              </span>
-            </div>
-            <input
-              id="site-spacing-range"
-              type="range"
-              min={0}
-              max={4}
-              step={0.5}
-              value={settings.siteRowSpacingPx ?? 1}
-              onChange={(e) =>
-                onUpdateSettings({ siteRowSpacingPx: Number(e.target.value) })
-              }
-              className="w-full accent-slate-900 cursor-pointer"
-            />
-            <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
-              <div className="flex items-center gap-2 flex-wrap">
-                {[
-                  { label: 'Très serré (0 px)', val: 0 },
-                  { label: 'Compact (1 px)', val: 1 },
-                  { label: 'Standard (2 px)', val: 2 },
-                  { label: 'Aéré (3 px)', val: 3 },
-                ].map((preset) => (
-                  <button
-                    key={preset.val}
-                    type="button"
-                    onClick={() => onUpdateSettings({ siteRowSpacingPx: preset.val })}
-                    className={`px-2.5 py-1 text-[11px] font-medium rounded border transition-colors cursor-pointer ${
-                      Math.abs((settings.siteRowSpacingPx ?? 1) - preset.val) < 0.01
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
+          {/* Réglages d'interligne (Zone, Proche de la zone, Site) & Homogénéité */}
+          <div className="md:col-span-2 space-y-4 p-4 rounded-lg bg-slate-50 border border-slate-200">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold text-slate-800">
+                  Interligne des listes (Zone / Proche de la zone / Site)
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Réduisez l&apos;interligne dans la zone et proche de la zone pour libérer de la place pour SITE et garder une police homogène.
+                </p>
               </div>
-              <span className="text-[11px] text-slate-500">
-                Réduisez l&apos;interligne pour garder la même taille de police dans SITE sans couper le bas de liste.
-              </span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {[
+                  { label: 'Tout très serré (0 px)', val: 0 },
+                  { label: 'Tout compact (1 px)', val: 1 },
+                  { label: 'Tout équilibré (2 px)', val: 2 },
+                ].map((preset) => {
+                  const isAllActive =
+                    Math.abs((settings.zoneRowSpacingPx ?? 4) - preset.val) < 0.01 &&
+                    Math.abs((settings.nearbyRowSpacingPx ?? 3) - preset.val) < 0.01 &&
+                    Math.abs((settings.siteRowSpacingPx ?? 1) - preset.val) < 0.01;
+                  return (
+                    <button
+                      key={preset.val}
+                      type="button"
+                      onClick={() =>
+                        onUpdateSettings({
+                          zoneRowSpacingPx: preset.val,
+                          nearbyRowSpacingPx: preset.val,
+                          siteRowSpacingPx: preset.val,
+                        })
+                      }
+                      className={`px-2.5 py-1 text-[11px] font-medium rounded border transition-colors cursor-pointer ${
+                        isAllActive
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Interligne Dans la zone */}
+              <div className="space-y-2 p-3 rounded-lg bg-white border border-slate-200">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="zone-spacing-range"
+                    className="text-xs font-semibold text-slate-800"
+                  >
+                    Dans la zone
+                  </label>
+                  <span className="font-mono-num text-xs font-bold text-emerald-700">
+                    {settings.zoneRowSpacingPx ?? 4} px
+                  </span>
+                </div>
+                <input
+                  id="zone-spacing-range"
+                  type="range"
+                  min={0}
+                  max={8}
+                  step={0.5}
+                  value={settings.zoneRowSpacingPx ?? 4}
+                  onChange={(e) =>
+                    onUpdateSettings({ zoneRowSpacingPx: Number(e.target.value) })
+                  }
+                  className="w-full accent-[#008749] cursor-pointer"
+                />
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {[0, 1, 2, 4].map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => onUpdateSettings({ zoneRowSpacingPx: val })}
+                      className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors cursor-pointer font-mono-num ${
+                        Math.abs((settings.zoneRowSpacingPx ?? 4) - val) < 0.01
+                          ? 'bg-[#008749] text-white border-[#008749]'
+                          : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      {val} px
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Interligne Proche de la zone */}
+              <div className="space-y-2 p-3 rounded-lg bg-white border border-slate-200">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="nearby-spacing-range"
+                    className="text-xs font-semibold text-slate-800"
+                  >
+                    Proche de la zone
+                  </label>
+                  <span className="font-mono-num text-xs font-bold text-slate-900">
+                    {settings.nearbyRowSpacingPx ?? 3} px
+                  </span>
+                </div>
+                <input
+                  id="nearby-spacing-range"
+                  type="range"
+                  min={0}
+                  max={6}
+                  step={0.5}
+                  value={settings.nearbyRowSpacingPx ?? 3}
+                  onChange={(e) =>
+                    onUpdateSettings({ nearbyRowSpacingPx: Number(e.target.value) })
+                  }
+                  className="w-full accent-slate-800 cursor-pointer"
+                />
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {[0, 1, 2, 3].map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => onUpdateSettings({ nearbyRowSpacingPx: val })}
+                      className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors cursor-pointer font-mono-num ${
+                        Math.abs((settings.nearbyRowSpacingPx ?? 3) - val) < 0.01
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      {val} px
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Interligne Site */}
+              <div className="space-y-2 p-3 rounded-lg bg-white border border-slate-200">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="site-spacing-range"
+                    className="text-xs font-semibold text-slate-800"
+                  >
+                    Site (S.S.T &amp; E.P.I)
+                  </label>
+                  <span className="font-mono-num text-xs font-bold text-slate-900">
+                    {settings.siteRowSpacingPx ?? 1} px
+                  </span>
+                </div>
+                <input
+                  id="site-spacing-range"
+                  type="range"
+                  min={0}
+                  max={6}
+                  step={0.5}
+                  value={settings.siteRowSpacingPx ?? 1}
+                  onChange={(e) =>
+                    onUpdateSettings({ siteRowSpacingPx: Number(e.target.value) })
+                  }
+                  className="w-full accent-slate-900 cursor-pointer"
+                />
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {[0, 1, 2, 3].map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => onUpdateSettings({ siteRowSpacingPx: val })}
+                      className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors cursor-pointer font-mono-num ${
+                        Math.abs((settings.siteRowSpacingPx ?? 1) - val) < 0.01
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      {val} px
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <label className="flex items-start gap-2.5 pt-1 text-xs text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.uniformFontSize ?? true}
+                onChange={(e) =>
+                  onUpdateSettings({ uniformFontSize: e.target.checked })
+                }
+                className="w-4 h-4 mt-0.5 accent-slate-900 rounded cursor-pointer"
+              />
+              <span>
+                <span className="font-semibold">
+                  Police homogène sur l&apos;intégralité de l&apos;annuaire
+                </span>{' '}
+                <span className="text-slate-500">
+                  — si une liste « SITE » manque de hauteur, ajuste légèrement l&apos;ensemble des noms (Zone, Proche et Site) pour conserver exactement la même taille de police partout.
+                </span>
+              </span>
+            </label>
           </div>
         </div>
 
